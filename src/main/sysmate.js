@@ -140,9 +140,38 @@ function setup(action, payload) {
   return safe(() => api(path(p), { method, body: method === 'POST' ? p : undefined, timeout: timeout || 20000 }));
 }
 
+// Model wizard/picker and the served endpoint (/api/models/*, /api/serve/*). Same rule as
+// setup: this computer only (the self-test loads a model; the serve key is a secret).
+const MODELS = {
+  status: ['GET', '/api/models/status', 30000],
+  prefs: ['POST', '/api/models/prefs'],
+  pull: ['POST', '/api/models/pull'],
+  'pull-status': ['GET', '/api/models/pull'],
+  'pull-cancel': ['POST', '/api/models/pull/cancel'],
+  test: ['POST', '/api/models/test', 900000],
+  start: ['POST', '/api/models/start', 60000],
+  serve: ['GET', '/api/serve'],
+  'serve-set': ['POST', '/api/serve', 60000],
+  'serve-key': ['POST', '/api/serve/key'],
+  'serve-rotate': ['POST', '/api/serve/key/rotate'],
+  'serve-test': ['POST', '/api/serve/test'],
+};
+
+function models(action, payload) {
+  const spec = MODELS[action];
+  if (!spec) return Promise.resolve({ ok: false, status: 400, error: 'unknown model action' });
+  if (!isLoopback()) {
+    return Promise.resolve({ ok: false, status: 403, error: `Model setup only works with a SysMate on this computer (the SysMate address is ${base()}).` });
+  }
+  const [method, path, timeout] = spec;
+  const p = payload && typeof payload === 'object' ? payload : {};
+  return safe(() => api(path, { method, body: method === 'POST' ? p : undefined, timeout: timeout || 20000 }));
+}
+
 module.exports = {
   base,
   setup,
+  models,
   state: () => safe(() => api('/api/state', { timeout: 20000 })),
   history: () => safe(() => api('/api/history')),
   setModel: (model) => safe(() => api('/api/model', { method: 'POST', body: { model } })),

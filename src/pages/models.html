@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'">
+<title>Models and serving</title>
+<link rel="stylesheet" href="pages.css">
+<link rel="stylesheet" href="accounts.css">
+<link rel="stylesheet" href="models.css">
+</head>
+<body>
+<div class="wrap">
+  <h1>Models and serving
+    <span style="flex:1"></span>
+    <a href="mate://welcome/"><button class="small">Setup wizard</button></a>
+  </h1>
+  <p class="lead">Which local model mate thinks with, what is loaded right now, and sharing mate with other apps.
+    mate keeps <b>one heavy model at a time</b>: it never loads a second model next to one that is already
+    using the GPU or most of the RAM, and if Strata is loaded it queues there instead.</p>
+
+  <div id="down" class="banner err" hidden></div>
+
+  <h2>Right now</h2>
+  <div class="list" id="now"><div class="empty">Loading…</div></div>
+
+  <h2>Which model mate uses</h2>
+  <div class="list" id="lanes"></div>
+
+  <h2>Installed models</h2>
+  <div class="list" id="installed"></div>
+  <div id="test-box" class="card pad" hidden></div>
+
+  <h2>Get a model</h2>
+  <div class="list" id="catalog"></div>
+  <div class="card pad">
+    <div class="row">
+      <input id="custom" type="text" spellcheck="false" placeholder="Any model from ollama.com/library, e.g. qwen3:14b" style="flex:1;min-width:260px">
+      <select id="custom-lane"></select>
+      <button id="custom-pull">Download</button>
+    </div>
+  </div>
+  <div id="pull-box" class="card pad" hidden></div>
+
+  <h2 id="serve">Serve to other apps</h2>
+  <div class="list" id="serve-box"><div class="empty">Loading…</div></div>
+</div>
+<script src="common.js"></script>
+<script src="modelkit.js"></script>
+<script src="models.js"></script>
+</body>
+</html>

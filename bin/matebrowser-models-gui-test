@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+# Phase 4 GUI test: fresh browser profile + throwaway SysMate (own HOME, :8771) + an Ollama with
+# no models + stub systemctl. test/models.js drives the first-run wizard and mate://models.
+#   REAL=1 bin/matebrowser-models-gui-test   uses a real, empty, CPU-only throwaway Ollama (:11446,
+#   models in the throwaway HOME): really downloads qwen3:4b (~2.5 GB), self-tests it, and asks mate a
+#   real question. Everything is deleted afterwards. Needs ~8 GB free RAM; refuses if Strata is loaded.
+set -euo pipefail
+HERE="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
+if [ -f /.flatpak-info ]; then exec flatpak-spawn --host --env=REAL="${REAL:-}" "$HERE/bin/matebrowser-models-gui-test" "$@"; fi
+SYSMATE_DIR="${SYSMATE_DIR:-$HOME/sysmate}"
+PORT=8771
+T="$(mktemp -d "$HOME/.cache/mb-models-gui-XXXXXX")"
+mkdir -p "$T/stub"
+PIDS=()
+cleanup() { for p in "${PIDS[@]}"; do kill "$p" 2>/dev/null || true; done; wait 2>/dev/null || true; rm -rf "$T"; }
+trap cleanup EXIT
+
+if [ "${REAL:-}" = 1 ]; then
+  # one heavy model at a time: the throwaway SysMate can't see the real Strata, so check here
+  if [ -r "$HOME/strata-container/api-key" ] && curl -sf -H "Authorization: Bearer $(cat "$HOME/strata-container/api-key")" \
+       http://127.0.0.1:8090/v1/status | grep -q '"loaded": *true'; then
+    echo "Strata is loaded; not loading a test model next to it. Try later."; exit 2
+  fi
+  avail=$(awk '/MemAvailable/ {print int($2/1048576)}' /proc/meminfo)
+  [ "$avail" -ge 12 ] || { echo "only ${avail} GB RAM free; need 12"; exit 2; }
+  OLLAMA_BIN="$(ls -d "$HOME"/.local/opt/ollama-*/bin/ollama 2>/dev/null | sort -V | tail -1)"
+  OLLAMA_BIN="${OLLAMA_BIN:-$(command -v ollama)}"
+  OPORT=11446
+  # CPU only, like ollama-cpu.service: it must never touch the GPU
+  env -i HOME="$T" PATH=/usr/bin:/bin OLLAMA_HOST=127.0.0.1:$OPORT OLLAMA_MODELS="$T/models" \
+    HIP_VISIBLE_DEVICES=-1 ROCR_VISIBLE_DEVICES=-1 GPU_DEVICE_ORDINAL=-1 CUDA_VISIBLE_DEVICES=-1 OLLAMA_VULKAN=0 \
+    OLLAMA_MAX_LOADED_MODELS=1 OLLAMA_NUM_PARALLEL=1 OLLAMA_KEEP_ALIVE=1m \
+    nice -n 15 "$OLLAMA_BIN" serve >"$T/ollama.log" 2>&1 &
+  PIDS+=($!)
+else
+  OPORT=11447
+  "$SYSMATE_DIR/.venv/bin/python" "$HERE/test/fake_ollama.py" $OPORT >"$T/ollama.log" 2>&1 &
+  PIDS+=($!)
+fi
+for _ in $(seq 60); do curl -sf "http://127.0.0.1:$OPORT/api/tags" >/dev/null && break; sleep 0.5; done
+
+HOME="$T" SYSMATE_PORT=$PORT SYSMATE_MODEL=auto PYTHONUNBUFFERED=1 \
+  SYSMATE_OLLAMA_URL="http://127.0.0.1:$OPORT" SYSMATE_OLLAMA_CPU_URL="http://127.0.0.1:9" \
+  SYSMATE_SYSTEMCTL="bash $HERE/test/stub_systemctl.sh" STUB_DIR="$T/stub" \
+  "$SYSMATE_DIR/.venv/bin/python" "$SYSMATE_DIR/app.py" >"$T/sysmate.log" 2>&1 &
+PIDS+=($!)
+for _ in $(seq 60); do curl -sf "http://127.0.0.1:$PORT/api/state" >/dev/null && break; sleep 0.5; done
+
+SETUP_HOME="$T" SYSMATE_TEST_URL="http://127.0.0.1:$PORT" REAL="${REAL:-}" \
+  "$HERE/node_modules/electron/dist/electron" --ozone-platform-hint=auto "$HERE/test/models.js"

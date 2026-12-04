@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'">
+<title>Welcome to Mate Browser</title>
+<link rel="stylesheet" href="pages.css">
+<link rel="stylesheet" href="accounts.css">
+<link rel="stylesheet" href="models.css">
+</head>
+<body>
+<div class="wrap narrow">
+  <h1>Set up mate</h1>
+  <p class="lead">mate runs on a local AI model on this computer. This takes a few steps: check what the PC
+    has, pick a model that fits, download it, and test that it can use mate's tools. Nothing is sent anywhere
+    except the model download from Ollama's library.</p>
+
+  <ol class="steps" id="steps">
+    <li data-step="sysmate"><span class="n">1</span>SysMate</li>
+    <li data-step="pc"><span class="n">2</span>This computer</li>
+    <li data-step="pick"><span class="n">3</span>Model</li>
+    <li data-step="get"><span class="n">4</span>Download</li>
+    <li data-step="test"><span class="n">5</span>Test</li>
+    <li data-step="done"><span class="n">6</span>Done</li>
+  </ol>
+
+  <!-- 1: SysMate -->
+  <section class="card step" id="s-sysmate" hidden>
+    <h3>Connecting to SysMate…</h3>
+    <p class="msg" id="sysmate-msg">mate's brain is the SysMate service on this computer.</p>
+    <div class="row" id="sysmate-acts" hidden>
+      <button class="primary" id="sysmate-start">Start SysMate</button>
+      <button id="sysmate-retry">Check again</button>
+    </div>
+  </section>
+
+  <!-- 2: this computer -->
+  <section class="card step" id="s-pc" hidden>
+    <h3>This computer</h3>
+    <div class="facts" id="pc-facts"></div>
+    <div id="ollama-missing" class="banner err" hidden></div>
+    <div class="row" id="pc-acts">
+      <button class="primary" id="pc-next">Next</button>
+      <button id="pc-recheck">Check again</button>
+    </div>
+  </section>
+
+  <!-- 3: pick -->
+  <section class="card step" id="s-pick" hidden>
+    <h3>Pick a model</h3>
+    <p class="msg" id="pick-why"></p>
+    <div class="choices" id="pick-list"></div>
+    <details class="custom">
+      <summary>Another model from Ollama's library</summary>
+      <div class="row"><input id="pick-custom" type="text" spellcheck="false" placeholder="name:tag, e.g. qwen3:14b">
+        <span class="hint">Untested models may not call tools reliably; the test in step 5 will tell.</span></div>
+    </details>
+    <div class="row"><button class="primary" id="pick-next">Next</button><button id="pick-back" class="ghost">Back</button></div>
+  </section>
+
+  <!-- 4: download -->
+  <section class="card step" id="s-get" hidden>
+    <h3>Download</h3>
+    <div id="get-box"></div>
+    <div class="row" id="get-acts" hidden><button class="primary" id="get-retry">Try again</button><button class="ghost" id="get-back">Pick another</button></div>
+  </section>
+
+  <!-- 5: test -->
+  <section class="card step" id="s-test" hidden>
+    <h3>Test</h3>
+    <div id="test-box"></div>
+    <div class="row" id="test-acts" hidden>
+      <button class="primary" id="test-use">Use this model</button>
+      <button id="test-again">Test again</button>
+      <button class="ghost" id="test-back">Pick another</button>
+    </div>
+  </section>
+
+  <!-- 6: done -->
+  <section class="card step" id="s-done" hidden>
+    <h3>mate is ready</h3>
+    <p class="msg ok" id="done-msg"></p>
+    <p class="msg">Next, if you like:</p>
+    <div class="row">
+      <button class="primary" id="done-chat">Chat with mate</button>
+      <a href="mate://accounts/"><button>Add mail and calendar</button></a>
+      <a href="mate://models/#serve"><button>Share mate with other apps</button></a>
+    </div>
+  </section>
+</div>
+<script src="common.js"></script>
+<script src="modelkit.js"></script>
+<script src="welcome.js"></script>
+</body>
+</html>

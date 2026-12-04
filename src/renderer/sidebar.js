@@ -280,14 +280,8 @@
     state = r.data;
     const cameUp = markUp();
 
-    const sel = $('model');
-    const opts = state.models.length ? state.models : [state.model];
-    if (sel.dataset.sig !== opts.join('|')) {
-      sel.innerHTML = opts.map((m) => '<option>' + esc(m) + '</option>').join('');
-      sel.dataset.sig = opts.join('|');
-    }
-    sel.value = state.model;
-    sel.title = state.models.length ? 'Model lane (auto = SysMate picks GPU/CPU/Strata)' : 'Ollama unreachable';
+    renderPicker();
+    refreshModels();
 
     const b = $('sudo-btn');
     b.textContent = state.sudo_unlocked ? 'sudo unlocked' : 'sudo locked';
@@ -317,9 +311,72 @@
     add(d);
   }
 
+  /* model picker: lanes from /api/state, labels + headroom from /api/models/status */
+  let mstat = null;
+
+  function pickLabel(v) {
+    const gpuName = mstat && !mstat.hardware.gpu ? 'Ollama' : 'GPU';
+    if (v === 'auto') {
+      if (!mstat) return 'auto';
+      return `auto · ${mstat.prefs.gpu_model}`;
+    }
+    if (v === 'strata') return 'Strata';
+    if (v.startsWith('cpu:')) return `${v.slice(4)} · CPU`;
+    return `${v} · ${gpuName}`;
+  }
+
+  function gb(n) { return (n / 1e9).toFixed(n >= 10e9 ? 0 : 1) + ' GB'; }
+
+  function headroom() {
+    if (!mstat) return state && state.models.length ? 'Model lane (auto = SysMate picks GPU/CPU/Strata)' : 'Ollama unreachable';
+    const hw = mstat.hardware;
+    const lines = ['auto: GPU normally, CPU lane during games, Strata when it is loaded.'];
+    if (hw.gpu) lines.push(`GPU memory: ${gb(hw.gpu.vram_total - hw.gpu.vram_used)} free of ${gb(hw.gpu.vram_total)}`);
+    lines.push(`RAM: ${gb(hw.ram_available)} free of ${gb(hw.ram_total)}`);
+    const loaded = [...mstat.ollama.gpu.loaded.map((m) => m.name + ' (GPU lane)'), ...mstat.ollama.cpu.loaded.map((m) => m.name + ' (CPU lane)')];
+    if (mstat.strata.present && mstat.strata.busy) loaded.push('Strata');
+    lines.push('Loaded: ' + (loaded.join(', ') || 'nothing'));
+    return lines.join('\n');
+  }
+
+  function renderPicker() {
+    if (!state) return;
+    const sel = $('model');
+    const opts = state.models.length ? state.models : [state.model];
+    if (!opts.includes(state.model)) opts.push(state.model);
+    const sig = opts.join('|') + '#' + (mstat ? mstat.prefs.gpu_model + (mstat.hardware.gpu ? 'g' : 'c') : '');
+    if (sel.dataset.sig !== sig) {
+      sel.innerHTML = opts.map((m) => `<option value="${esc(m)}">${esc(pickLabel(m))}</option>`).join('') +
+        '<option value="__manage">Manage models…</option>';
+      sel.dataset.sig = sig;
+    }
+    sel.value = state.model;
+    sel.title = headroom();
+    const note = $('model-note');
+    const ready = mstat ? mstat.ready : null;
+    note.classList.toggle('hidden', !ready || ready.ok);
+    if (ready && !ready.ok) $('model-note-text').textContent = `mate can't answer yet: ${ready.why}.`;
+  }
+
+  async function refreshModels() {
+    const r = await invoke('mate:models-status');
+    if (r.ok) mstat = r.data;
+    else if (r.status === 404) mstat = null;      // an older SysMate without model setup
+    renderPicker();
+  }
+
+  $('model').addEventListener('mousedown', () => { if (up) refreshModels(); });
+  $('model-note-btn').onclick = () => invoke('open:internal', 'welcome');
+
   $('model').onchange = async (e) => {
+    if (e.target.value === '__manage') {
+      e.target.value = state.model;
+      invoke('open:internal', 'models');
+      return;
+    }
     const r = await invoke('mate:model', e.target.value);
-    if (!r.ok) bubble('error', 'Could not switch model: ' + r.error);
+    if (!r.ok) { bubble('error', 'Could not switch model: ' + r.error); return; }
+    state.model = e.target.value;
   };
 
   $('reset').onclick = async () => {

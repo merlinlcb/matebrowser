@@ -133,6 +133,12 @@ body.fullscreen #resizer, body.fullscreen #sidebar { display: none; }
 .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--ok); flex: 0 0 auto; }
 .dot.off { background: var(--crit); }
 .dot.busy { background: var(--warn); }
+#model-note {
+  display: flex; align-items: center; gap: 8px; padding: 8px 12px; font-size: 12.5px;
+  border-bottom: 1px solid var(--line); background: #241c07; color: var(--warn);
+}
+#model-note.hidden { display: none; }
+#model-note span { flex: 1; }
 #model {
   max-width: 170px; font-size: 12px; background: var(--panel-2); border: 1px solid var(--line);
   border-radius: 6px; padding: 2px 4px;

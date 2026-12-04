@@ -32,6 +32,8 @@ const DEFAULTS = {
   restoreSession: true,
   adblock: { enabled: true },
   sidebar: { open: true, width: 400 },
+  // first-run model wizard (mate://welcome) finished once; it doesn't open again after that
+  setup: { modelDone: false },
   downloads: { dir: '' }, // empty = the system Downloads folder
   // Agent browsing (Spaces). A domain entry matches the host and its subdomains;
   // '*' is a wildcard inside a host ("*bank*"). Any agent action on a denied domain,

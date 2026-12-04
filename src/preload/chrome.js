@@ -13,7 +13,7 @@ const INVOKE = new Set([
   'omnibox:suggest', 'omnibox:show', 'omnibox:hide',
   'mate:state', 'mate:history', 'mate:model', 'mate:reset', 'mate:approve', 'mate:sudo-unlock',
   'mate:sudo-lock', 'mate:tools', 'mate:start-service', 'mate:open-webui', 'mate:page-context',
-  'mate:stop', 'mate:chat',
+  'mate:stop', 'mate:chat', 'mate:models-status',
   'spaces:list', 'spaces:peek', 'spaces:close', 'spaces:show',
 ]);
 

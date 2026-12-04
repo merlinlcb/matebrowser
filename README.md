@@ -17,6 +17,9 @@ bin/matebrowser-clients     # phase 2: mate-browser CLI (Goose), MCP, and the ma
 bin/matebrowser-setup-test  # phase 3: SysMate /api/setup/* (throwaway HOME, fake CalDAV, stub Microsoft)
 bin/matebrowser-accounts-test  # phase 3: drives mate://accounts vs a throwaway SysMate on :8770
                                #   REAL=1 also adds a real mail account + calendar (throwaway HOME) and runs mate-setup test
+bin/matebrowser-models-test    # phase 4: /api/models/* + /api/serve/* + mate-router key auth (fake Ollama, stub systemctl)
+bin/matebrowser-models-gui-test  # phase 4: fresh profile -> first-run wizard -> mate://models, vs a throwaway SysMate on :8771
+                               #   REAL=1 uses a real empty CPU-only Ollama: downloads qwen3:4b, self-tests it, asks mate a question
 ```
 
 `e2e` and `clients` bind the REAL control socket so the live SysMate can reach them: close
@@ -54,10 +57,11 @@ src/main/      main process
   risk.js        what needs approval (submit/buy/send/eval/deny-listed) and what is refused (passwords)
 src/preload/   chrome.js (browser UI), pages.js (all tabs; only exposes an API on mate:// pages), popup.js
 src/renderer/  browser UI: tab strip, toolbar, find bar, mate sidebar, address-bar popup
-src/pages/     mate://newtab, history, bookmarks, downloads, settings, accounts, error
+src/pages/     mate://newtab, history, bookmarks, downloads, settings, accounts, models, welcome, error
 test/smoke.js  driven end-to-end test (phase 1)
 test/agent.js, e2e.js, clients.js   phase 2 tests (see Run)
 test/setup_api.py, accounts.js       phase 3 tests (see Run)
+test/models_api.py, models.js        phase 4 tests; fake_ollama.py + stub_systemctl.sh are their fakes
 ```
 
 ## Design notes
@@ -108,3 +112,26 @@ test/setup_api.py, accounts.js       phase 3 tests (see Run)
   SysMate address is loopback, so secrets never leave the machine. Only the `mate://accounts`
   frame may use the `pages:setup` IPC. Secret fields are cleared after sending and are never
   sent back by SysMate.
+
+## Model: install, pick, serve (phase 4)
+
+- **First run**: until `setup.modelDone` is set in `config.json`, the browser asks SysMate at startup
+  whether mate can answer (`/api/models/status` → `ready`). If not (or SysMate is down), it opens
+  `mate://welcome`: SysMate up? → GPU/VRAM/RAM/disk + Ollama + Strata → a model recommended from
+  SysMate's benchmarks (catalog in `model_setup.py`) → download with a progress bar (Ollama
+  `/api/pull`, streamed) → a two-question tool-call self-test through mate's real request path →
+  saved as mate's default. An existing install whose SysMate already has a working model is marked
+  done silently. `MATEBROWSER_NO_WELCOME=1` skips the check.
+- **mate://models** (☰ menu, Settings, or *Manage models…* in the sidebar picker): GPU/RAM gauges and
+  what's loaded on each lane (refreshes every 5 s), the lane picker and each lane's default model,
+  installed models with *fits now / not now / too big* per lane and a Test button, the download
+  library, and *Serve to other apps*.
+- **Sidebar picker** labels lanes (`auto · gpt-oss:20b`, `… · CPU`, `Strata`), shows headroom in its
+  tooltip, and shows a "mate can't answer yet" bar with *Set up a model* when nothing is usable.
+- **Serve** = SysMate's mate-router (`:8762`, model `mate-auto`): on/off (systemctl enable/disable
+  --now), bind address (127.0.0.1 default, 0.0.0.0, or one of this PC's IPv4 addresses), port,
+  API key show/copy/rotate, base URL + curl/Python example, and *Test it*. Other machines always
+  need the key; this computer (incl. SSH tunnels) only with *also require it from apps on this
+  computer*.
+- Same rules as setup: `sysmate.models()` refuses a non-loopback SysMate, and only the
+  `mate://welcome` and `mate://models` frames may use the `pages:models` IPC.

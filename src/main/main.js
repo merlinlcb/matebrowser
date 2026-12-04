@@ -20,7 +20,7 @@ const { Control } = require('./control');
 
 const SRC = path.join(__dirname, '..');
 const PAGES_DIR = path.join(SRC, 'pages');
-const PAGE_HOSTS = new Set(['newtab', 'history', 'bookmarks', 'downloads', 'settings', 'accounts', 'error']);
+const PAGE_HOSTS = new Set(['newtab', 'history', 'bookmarks', 'downloads', 'settings', 'accounts', 'models', 'welcome', 'error']);
 
 app.setName('matebrowser');
 protocol.registerSchemesAsPrivileged([
@@ -412,6 +412,7 @@ function setupIpc() {
 
   // --- mate sidebar -> SysMate ---
   chromeHandle('mate:state', () => sysmate.state());
+  chromeHandle('mate:models-status', () => sysmate.models('status'));
   chromeHandle('mate:history', () => sysmate.history());
   chromeHandle('mate:model', (m) => sysmate.setModel(String(m)));
   chromeHandle('mate:reset', () => sysmate.reset());
@@ -545,6 +546,27 @@ function setupPagesIpc() {
     if (new URL(e.senderFrame.url).hostname !== 'accounts') throw new Error('not allowed');
     return sysmate.setup(String(action), payload);
   });
+  // model wizard/picker/serve: only mate://welcome and mate://models may call it
+  pagesHandle('pages:models', async (e, action, payload) => {
+    const host = new URL(e.senderFrame.url).hostname;
+    if (host !== 'models' && host !== 'welcome') throw new Error('not allowed');
+    const act = String(action);
+    if (act === 'done') {                   // the wizard finished: don't open it again
+      config.update({ setup: { modelDone: true } });
+      b.send('mate:reconnect');
+      return { ok: true };
+    }
+    if (act === 'open-sidebar') { b.send('ui:focus-mate'); return { ok: true }; }
+    if (act === 'start-sysmate') return sysmate.startService();
+    if (act === 'choose') {
+      const r = await sysmate.setModel(String((payload || {}).model || ''));
+      if (r.ok) b.send('mate:reconnect');
+      return r;
+    }
+    const r = await sysmate.models(act, payload);
+    if (r.ok && (act === 'prefs' || act === 'test' || act === 'start')) b.send('mate:reconnect');
+    return r;
+  });
   pagesHandle('pages:pick-dir', async () => {
     const r = await dialog.showOpenDialog(b.win, { properties: ['openDirectory', 'createDirectory'] });
     return r.canceled ? '' : r.filePaths[0];
@@ -663,6 +685,20 @@ function createWindow() {
   for (const u of urls) b.tabs.create(u);
 }
 
+/**
+ * First run (phase 4): until the model wizard has been finished once, open mate://welcome
+ * whenever mate has no usable model. A profile whose SysMate already has a working model
+ * (an existing install) is marked done silently. An older SysMate without /api/models (404)
+ * is left alone.
+ */
+async function firstRunCheck() {
+  if ((config.get().setup || {}).modelDone || process.env.MATEBROWSER_NO_WELCOME) return;
+  const r = await sysmate.models('status');
+  if (r.ok && r.data.ready && r.data.ready.ok) { config.update({ setup: { modelDone: true } }); return; }
+  if (!r.ok && !r.down) return;
+  b.openInternal('welcome');
+}
+
 function startupUrls(argv) {
   return argv.slice(1).filter((a) => /^(https?|file|mate):/i.test(a));
 }
@@ -705,6 +741,7 @@ app.whenReady().then(async () => {
     resolveUrl: (text) => resolveInput(text),
   });
   b.control.start().catch((err) => console.error('control socket:', err.message));
+  firstRunCheck().catch((err) => console.error('first run:', err.message));
 
   if (config.get().adblock.enabled) {
     adblock.enable(b.ses, dataDir)

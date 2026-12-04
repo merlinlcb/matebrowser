@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# Phase 4 API test: /api/models/* + /api/serve/* + mate-router auth, with a throwaway HOME,
+# a fake Ollama and a stub systemctl (no real models, units or router touched).
+set -euo pipefail
+HERE="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
+if [ -f /.flatpak-info ]; then exec flatpak-spawn --host "$HERE/bin/matebrowser-models-test" "$@"; fi
+SYSMATE_DIR="${SYSMATE_DIR:-$HOME/sysmate}"
+SYSMATE_DIR="$SYSMATE_DIR" exec "$SYSMATE_DIR/.venv/bin/python" "$HERE/test/models_api.py"

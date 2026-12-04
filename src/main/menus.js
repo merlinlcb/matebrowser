@@ -133,6 +133,7 @@ function mainMenu(b, x, y) {
     { type: 'separator' },
     { label: 'Settings', click: () => b.openInternal('settings') },
     { label: 'Mail, calendar and Paperclip', click: () => b.openInternal('accounts') },
+    { label: 'Models and serving', click: () => b.openInternal('models') },
     { label: 'Keyboard shortcuts', click: () => b.openInternal('settings', '#shortcuts') },
     { type: 'separator' },
     { label: 'Quit', accelerator: 'Ctrl+Q', click: () => b.quit() },

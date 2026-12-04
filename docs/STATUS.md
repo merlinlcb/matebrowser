@@ -7,7 +7,7 @@ Each phase chat updates this file before it ends.
 | 1. Browser shell + mate sidebar | **done** (pending Merlin's daily-use check) | 2026-12-04 | Smoke test 29/29 incl. a real SysMate chat + approval reject |
 | 2. Agent browsing | **done** (pending Merlin's real-site check + Goose) | 2026-12-04 | agent 35/35, e2e 8/8 (live SysMate), clients 8/8, smoke 29/29; bench gpt-oss 30/30, Strata 18/20 |
 | 3. Setup GUI | **done** (pending Merlin's own Outlook sign-in) | 2026-12-04 | API 46/46, GUI 28/28 (REAL=1), `mate-setup test` passes for GUI-added accounts, CLI output identical to before, smoke 29/29 |
-| 4. Model install/pick/serve | not started | | |
+| 4. Model install/pick/serve | **done** (pending Merlin's look at mate://models + a real other-machine client) | 2026-12-04 | API 57/57, GUI 27/27, REAL wizard 28/28 (real qwen3:4b download + self-test + mate answer), live router answered via gpt-oss:20b; phases 1-3 suites still pass |
 | 5. Packaging + install | not started | | |
 
 ## Phase 1: what was built
@@ -118,6 +118,61 @@ Each phase chat updates this file before it ends.
   calendar through the page into the throwaway HOME, and `mate-setup test` there passes.
   Live: `/api/setup/test` on the real config gives 3 mail + calendar all OK.
 
+## Phase 4: what was built
+
+- **SysMate** (backup `~/sysmate.bak-pre-phase4-2026-12-04.tgz`, plus `mate_router.py.bak-pre-phase4-20261204`;
+  `sysmate.service` and `mate-router.service` restarted):
+  - New `model_setup.py`: hardware (GPU name + VRAM via amdgpu sysfs or `nvidia-smi`, RAM, threads,
+    disk free where models live), both Ollama lanes (installed, loaded, unit state), Strata (only if
+    its key file exists), fit per model and lane, a catalog built from the README bench numbers with a
+    VRAM/RAM-based recommendation, one background pull at a time (Ollama `/api/pull` stream, byte
+    progress, disk check, cancel), a 2-question tool-call self-test through `Session._call_model`,
+    and mate-router settings (`router.json`, `router-key`).
+  - `app.py`: `/api/models/{status,prefs,pull,pull/cancel,test,start}` and
+    `/api/serve{,/key,/key/rotate,/test}`, same loopback/no-web-page guard as `/api/setup/*`. The
+    self-test takes `TURN_LOCK` (409 while mate is answering).
+  - `agent.py`: default model per lane from `~/.config/sysmate/models.json` (`load_prefs()`, env vars
+    still win), size-aware `_gpu_room` (`gpu_need()`, gpt-oss keeps its measured 13.2 GB),
+    `cpu_need()`, picker value `strata`, and **explicit picks now obey the one-heavy-model rule**
+    (refused next to a loaded Strata, or when they don't fit VRAM/RAM). Before, only `auto` checked.
+    Endpoint URLs can be overridden by env for tests.
+  - `mate_router.py`: bind/port from `router.json`; key auth (other machines always, this computer
+    only with `require_key`), re-read per request. With no `router.json` it behaves exactly as before
+    (127.0.0.1:8762, no key for local clients), so Open WebUI/Discord via the aihub tunnel are unchanged.
+- **Browser**: `mate://welcome` (first-run wizard, opens by itself until finished once; an existing
+  install with a working model is marked done silently), `mate://models` (gauges, picker + lane
+  defaults, installed models with fit + Test, download library, Serve to other apps with key
+  show/copy/rotate, base URL, curl/Python example, Test it), sidebar picker with lane labels,
+  headroom tooltip, *Manage models…*, and a "mate can't answer yet → Set up a model" bar.
+  `pages:models` IPC only from those two pages; `sysmate.models()` refuses a non-loopback SysMate.
+- **Bug found by the REAL run and fixed**: `_gpu_room` treated a model that Ollama runs entirely on
+  the CPU (no GPU backend, e.g. AMD without ROCm) as "partly on the GPU", so `auto` waited 90 s and
+  then fell back to a CPU lane that a fresh install doesn't have. Now a 0%-on-GPU model is fine, and
+  `auto` only falls back to the CPU lane when it's actually running (clear Busy messages otherwise).
+- **Live**: after the restart, the real SysMate reports ready on gpt-oss:20b, lists `strata` in the
+  picker, and a plain OpenAI-style request to the real mate-router (`mate-auto`) was answered by
+  gpt-oss:20b on the GPU lane in 6.6 s. The real router has no `router.json`/`router-key` yet (the key
+  is made the first time mate://models shows it or the bind address leaves loopback).
+- **Tests**: `bin/matebrowser-models-test` (57 API checks, throwaway HOME, fake Ollama + fake Strata,
+  stub systemctl, a real mate_router process incl. a LAN-address client), `bin/matebrowser-models-gui-test`
+  (27 GUI checks from a fresh profile), `REAL=1` variant (real empty CPU-only Ollama, real download).
+
+## What's left / not done in phase 4
+
+- Merlin: open mate://models in the real browser and look it over. A client on another machine was
+  only tested against a throwaway router bound to 0.0.0.0 (LAN IP, key required: 401 without, 200
+  with); the real router stays on 127.0.0.1 until you change it. Turning on *require key* breaks
+  Open WebUI/Discord until aihub gets the key (they come through the SSH tunnel as 127.0.0.1).
+- Installing Ollama itself is not automated (the wizard detects it, starts its user unit if one
+  exists, and otherwise links to ollama.com/download). Phase 5's `install.sh` could do it.
+- The served endpoint offers only `mate-auto` (the lane policy picks the model); it doesn't expose
+  each installed model by name.
+- Pulls go to the main Ollama (or the CPU lane if that's all there is). On this PC both lanes share
+  `~/.ollama/models`, so a pull shows up in both; a setup with separate model dirs would need a pull
+  per lane (the page lets you pick the lane for a custom name).
+- The catalog sizes/VRAM figures are the README bench numbers (16K context); new models need a
+  bench run before they go in `CATALOG`.
+
 ## Gotchas for later phases
 
 - **Testing from the Flatpak sandbox:** its `/tmp` is not the host's. Anything run with
@@ -153,6 +208,13 @@ Each phase chat updates this file before it ends.
   finished by the agent (use *Open as tab*).
 - Goose and Claude Code run in Flatpaks without `/run/user` access, hence the `mate-browser`
   wrapper (it re-execs through `flatpak-spawn --host`).
+- **SysMate tells lanes apart by URL** (`base == agent.STRATA`). Tests that fake Ollama and Strata
+  must give them different ports, or every call is routed as Strata.
+- Fresh test profiles now get the first-run check: with SysMate down it opens `mate://welcome` as an
+  extra tab. Set `MATEBROWSER_NO_WELCOME=1` in a test that counts tabs.
+- `_vram()` on this PC: the desktop alone holds ~4 GB of VRAM, so gpt-oss (13.2 GB) often "doesn't
+  fit now" with 12.8 GB free, and `auto` then waits up to 90 s before using the CPU lane. That's the
+  existing policy, now visible on mate://models.
 
 ## What's left / not done in phase 1
 
@@ -200,3 +262,6 @@ Each phase chat updates this file before it ends.
   pass (see above). SysMate backup: `~/sysmate.bak-pre-phase2-2026-12-04.tgz`.
 - 2026-12-04: phase 3 built: mate_setup refactor + /api/setup/*, mate://accounts page, tests (API 46/46,
   GUI 28/28 with REAL=1, smoke 29/29). SysMate backup: `~/sysmate.bak-pre-phase3-2026-12-04.tgz`.
+- 2026-12-04: phase 4 built: model_setup + /api/models/* + /api/serve/*, router key auth, per-lane
+  defaults in models.json, explicit picks under the one-heavy-model rule, mate://welcome +
+  mate://models + sidebar picker. SysMate backup: `~/sysmate.bak-pre-phase4-2026-12-04.tgz`.
