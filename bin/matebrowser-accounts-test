@@ -11,7 +11,7 @@ SETUP_HOME="$(mktemp -d "$HOME/.cache/mb-accounts-XXXXXX")"
 HOME="$SETUP_HOME" SYSMATE_PORT=$PORT SYSMATE_MODEL=none PYTHONUNBUFFERED=1 \
   "$SYSMATE_DIR/.venv/bin/python" "$SYSMATE_DIR/app.py" >"$SETUP_HOME/sysmate.log" 2>&1 &
 SRV=$!
-trap 'kill $SRV 2>/dev/null; wait $SRV 2>/dev/null; rm -rf "$SETUP_HOME"' EXIT
+trap 'kill $SRV 2>/dev/null || true; wait $SRV 2>/dev/null || true; rm -rf "$SETUP_HOME"' EXIT
 for _ in $(seq 60); do curl -sf "http://127.0.0.1:$PORT/api/setup/status" >/dev/null && break; sleep 0.5; done
 rc=0
 SETUP_HOME="$SETUP_HOME" SYSMATE_TEST_URL="http://127.0.0.1:$PORT" REAL="${REAL:-}" \
