@@ -68,9 +68,10 @@ Each phase chat updates this file before it ends.
   usual weak spot; the UA cleanup should help).
 - Not built (not in scope): multiple windows (Ctrl+N), bookmark folders, password manager,
   per-site zoom persistence across restarts, Chrome import (phase 5).
-- No git remotes yet (asked at the end of phase 1).
 
 ## Log
 
 - 2026-12-04: plan approved (docs/PLAN.md). Repo created, no code yet, no git remotes yet.
 - 2026-12-04: phase 1 built and smoke-tested (29/29 with CHAT=1 against the live SysMate).
+- 2026-12-04: private remotes created with Merlin's OK: `origin` = github.com/merlinlcb/matebrowser,
+  `gitea` = git.merlinlcb.com/merlin/matebrowser (HTTPS, git `store` helper). Push to both.
