@@ -13,6 +13,7 @@
   <div id="tabs" role="tablist"></div>
   <button id="newtab" class="icon" title="New tab (Ctrl+T)" data-icon="plus"></button>
   <div class="drag-space"></div>
+  <div id="spaces" title="Agent Spaces: pages mate is working in, out of your way"></div>
 </div>
 
 <div id="toolbar">
@@ -54,6 +55,19 @@
       <button id="webui" class="icon small" title="Open the SysMate web UI in a tab" data-icon="external"></button>
     </header>
 
+    <div id="peek" class="hidden">
+      <div class="peek-head">
+        <span data-icon="eye"></span>
+        <span id="peek-title"></span>
+        <span class="spacer"></span>
+        <button id="peek-tab" class="ghost small" title="Open this page in a normal tab, where you can use it yourself">Open as tab</button>
+        <button id="peek-close-space" class="ghost small" title="Close this Space">Close</button>
+        <button id="peek-x" class="icon small" data-icon="close" title="Stop watching"></button>
+      </div>
+      <div id="peek-view"><img id="peek-img" alt="Live view of the Space (read-only)"></div>
+      <div id="peek-foot"></div>
+    </div>
+
     <div id="down" class="hidden">
       <div class="down-card">
         <div class="down-title">SysMate is not running</div>
@@ -91,5 +105,6 @@
 <script src="md.js"></script>
 <script src="chrome.js"></script>
 <script src="sidebar.js"></script>
+<script src="spaces.js"></script>
 </body>
 </html>

@@ -9,6 +9,7 @@ const path = require('node:path');
 const OUT = process.env.SMOKE_OUT || path.join(os.homedir(), '.cache', 'matebrowser-dev');
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'mb-smoke-'));
 process.env.XDG_CONFIG_HOME = tmp;
+process.env.MATEBROWSER_SOCK = path.join(tmp, 'mb.sock'); // never touch a real browser's socket
 app.setPath('userData', path.join(tmp, 'matebrowser'));
 fs.mkdirSync(OUT, { recursive: true });
 

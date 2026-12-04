@@ -33,6 +33,22 @@ const DEFAULTS = {
   adblock: { enabled: true },
   sidebar: { open: true, width: 400 },
   downloads: { dir: '' }, // empty = the system Downloads folder
+  // Agent browsing (Spaces). A domain entry matches the host and its subdomains;
+  // '*' is a wildcard inside a host ("*bank*"). Any agent action on a denied domain,
+  // reading included, needs an approval card. allowDomains empty = any site; when set,
+  // the agent needs approval to go anywhere else.
+  agent: {
+    denyDomains: [
+      '*bank*', 'paypal.com', 'venmo.com', 'wise.com', 'stripe.com', 'coinbase.com', 'kraken.com',
+      'mail.google.com', 'myaccount.google.com', 'outlook.live.com', 'outlook.office.com',
+      'outlook.office365.com', 'account.microsoft.com', 'mail.proton.me', 'mail.yahoo.com',
+      'purelymail.com',
+    ],
+    allowDomains: [],
+    maxSpaces: 4,
+    snapshotChars: 6000,
+    idleCloseMinutes: 30,
+  },
 };
 
 function isObj(v) { return v && typeof v === 'object' && !Array.isArray(v); }

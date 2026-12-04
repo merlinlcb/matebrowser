@@ -74,7 +74,7 @@
     const d = document.createElement('div');
     d.className = 'tool';
     const tags = [];
-    if (ev.mutating && ev.low_risk) tags.push('<span class="tag low">desktop</span>');
+    if (ev.mutating && ev.low_risk) tags.push('<span class="tag low">' + (ev.category === 'browser' ? 'browser' : 'desktop') + '</span>');
     else if (ev.mutating) tags.push('<span class="tag write">changes system</span>');
     if (ev.privileged) tags.push('<span class="tag root">root</span>');
     d.innerHTML =

@@ -15,6 +15,8 @@ const { Tabs, resolveInput, isNewTab, PARTITION } = require('./tabs');
 const sysmate = require('./sysmate');
 const adblock = require('./adblock');
 const menus = require('./menus');
+const { Spaces } = require('./spaces');
+const { Control } = require('./control');
 
 const SRC = path.join(__dirname, '..');
 const PAGES_DIR = path.join(SRC, 'pages');
@@ -210,6 +212,8 @@ function setupSession(ses) {
     'storage-access': 'use its cookies on other sites', 'top-level-storage-access': 'use its cookies on other sites' };
 
   ses.setPermissionRequestHandler((wc, permission, callback, details) => {
+    // agent Spaces never get a prompt (it would pop up over the user) and never get device access
+    if (wc && b.spaces && b.spaces.owns(wc)) return callback(permission === 'clipboard-sanitized-write' || permission === 'fullscreen');
     if (ALLOW.has(permission)) return callback(true);
     if (!ASK.has(permission)) return callback(false);
     let origin = '';
@@ -231,7 +235,8 @@ function setupSession(ses) {
       callback(ok);
     });
   });
-  ses.setPermissionCheckHandler((_wc, permission, origin) => {
+  ses.setPermissionCheckHandler((wc, permission, origin) => {
+    if (wc && b.spaces && b.spaces.owns(wc)) return false;
     if (ALLOW.has(permission)) return true;
     return b.permissionMemo.get(origin + '|' + permission) === true;
   });
@@ -425,6 +430,16 @@ function setupIpc() {
     return true;
   });
 
+  // --- agent Spaces (badges + peek panel) ---
+  chromeHandle('spaces:list', () => ({ list: b.spaces.list(), peek: b.spaces.peekId }));
+  chromeHandle('spaces:peek', (id) => b.spaces.peek(id ? Number(id) : null));
+  chromeHandle('spaces:close', (id) => b.spaces.close(Number(id)));
+  chromeHandle('spaces:show', (id) => {
+    const s = b.spaces.get(Number(id));
+    const url = s && s.wc.getURL();
+    if (url && /^https?:/.test(url)) b.tabs.create(url);
+  });
+
   // --- omnibox popup -> chrome ---
   ipcMain.handle('popup:pick', (e, index) => {
     if (!b.popup || e.sender !== b.popup.webContents) throw new Error('not allowed');
@@ -505,6 +520,14 @@ function setupPagesIpc() {
     if (typeof p.restoreSession === 'boolean') clean.restoreSession = p.restoreSession;
     if (p.sysmate && typeof p.sysmate.url === 'string' && /^https?:\/\/[^\s]+$/.test(p.sysmate.url)) clean.sysmate = { url: p.sysmate.url };
     if (p.downloads && typeof p.downloads.dir === 'string') clean.downloads = { dir: p.downloads.dir };
+    if (p.agent && typeof p.agent === 'object') {
+      const doms = (v) => (Array.isArray(v) ? v : []).map((x) => String(x).trim().toLowerCase())
+        .filter((x) => /^[a-z0-9*][a-z0-9*.-]{0,99}$/.test(x)).slice(0, 300);
+      clean.agent = {};
+      if (Array.isArray(p.agent.denyDomains)) clean.agent.denyDomains = doms(p.agent.denyDomains);
+      if (Array.isArray(p.agent.allowDomains)) clean.agent.allowDomains = doms(p.agent.allowDomains);
+      if (Number.isFinite(p.agent.maxSpaces)) clean.agent.maxSpaces = Math.max(1, Math.min(12, Math.round(p.agent.maxSpaces)));
+    }
     if (p.adblock && typeof p.adblock.enabled === 'boolean') {
       clean.adblock = { enabled: p.adblock.enabled };
       if (p.adblock.enabled) {
@@ -616,7 +639,12 @@ function createWindow() {
   b.win.on('resize', saveBounds);
   b.win.on('move', saveBounds);
   b.win.on('close', () => { b.tabs.quitting = true; saveBounds(); });
-  b.win.on('closed', () => { b.win = null; });
+  b.win.on('closed', () => {
+    b.win = null;
+    // hidden Space windows would otherwise keep the app alive with no UI
+    if (b.spaces) b.spaces.closeAll();
+    app.quit();
+  });
 
   // restore last session, then any URLs from the command line
   const sess = b.stores.session.data;
@@ -659,7 +687,19 @@ app.whenReady().then(async () => {
   b.ses = session.fromPartition(PARTITION);
   setupSession(b.ses);
   setupIpc();
+  b.spaces = new Spaces({
+    partition: PARTITION,
+    onChange: (list, peek) => b.send('spaces:state', { list, peek }),
+    onFrame: (id, dataUrl) => b.send('spaces:frame', id, dataUrl),
+  });
   createWindow();
+  b.control = new Control({
+    spaces: b.spaces,
+    userTabs: () => b.tabs.list.map((t) => ({ title: t.wc.getTitle(), url: b.tabs.displayUrl(t), active: t === b.tabs.active })),
+    showTab: (url) => b.tabs.create(url, { background: true }),
+    resolveUrl: (text) => resolveInput(text),
+  });
+  b.control.start().catch((err) => console.error('control socket:', err.message));
 
   if (config.get().adblock.enabled) {
     adblock.enable(b.ses, dataDir)
@@ -669,6 +709,7 @@ app.whenReady().then(async () => {
 
 app.on('before-quit', () => {
   if (b.tabs) b.tabs.quitting = true;
+  if (b.control) b.control.stop();
   if (b.stores) Object.values(b.stores).forEach((s) => { try { s.flush(); } catch (err) { console.error(err); } });
 });
 

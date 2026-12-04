@@ -14,6 +14,7 @@ const INVOKE = new Set([
   'mate:state', 'mate:history', 'mate:model', 'mate:reset', 'mate:approve', 'mate:sudo-unlock',
   'mate:sudo-lock', 'mate:tools', 'mate:start-service', 'mate:open-webui', 'mate:page-context',
   'mate:stop', 'mate:chat',
+  'spaces:list', 'spaces:peek', 'spaces:close', 'spaces:show',
 ]);
 
 const EVENTS = new Set([
@@ -21,6 +22,7 @@ const EVENTS = new Set([
   'ui:focus-address', 'ui:find', 'ui:find-next', 'ui:toggle-sidebar', 'ui:focus-mate',
   'ui:fullscreen', 'ui:tab-activated',
   'mate:frame', 'mate:ask', 'mate:reconnect',
+  'spaces:state', 'spaces:frame',
 ]);
 
 contextBridge.exposeInMainWorld('mb', {

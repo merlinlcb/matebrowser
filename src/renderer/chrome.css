@@ -217,3 +217,30 @@ body.fullscreen #resizer, body.fullscreen #sidebar { display: none; }
 .modal input { width: 100%; margin-top: 10px; background: var(--bg); border: 1px solid var(--line); border-radius: 7px; padding: 6px 9px; }
 .modal .row { margin-top: 12px; }
 .modal .err { color: var(--crit); font-size: 12px; margin-top: 6px; min-height: 1em; }
+
+/* ---------- agent Spaces: badges in the tab strip + read-only peek panel ---------- */
+#spaces { display: flex; gap: 4px; align-items: center; height: 34px; flex: 0 1 auto; min-width: 0; overflow: hidden; }
+.space-chip {
+  display: flex; align-items: center; gap: 6px; height: 26px; max-width: 260px; padding: 0 9px 0 7px;
+  border-radius: 13px; background: var(--panel-2); border: 1px solid var(--line); color: var(--ink-dim);
+  font-size: 12px; cursor: pointer; white-space: nowrap;
+}
+.space-chip:hover { border-color: var(--accent); color: var(--ink); }
+.space-chip.peeking { border-color: var(--accent); color: var(--ink); background: var(--panel-3); }
+.space-chip svg { width: 14px; height: 14px; flex: 0 0 auto; }
+.space-chip .sname { font-weight: 600; color: var(--ink); }
+.space-chip .sact { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.space-chip .sdot { width: 7px; height: 7px; border-radius: 50%; background: var(--ink-faint); flex: 0 0 auto; }
+.space-chip.working .sdot { background: var(--accent); animation: pulse 1s ease-in-out infinite; }
+.space-chip.waiting .sdot { background: var(--warn); }
+.space-chip.error .sdot { background: var(--crit); }
+.space-chip.idle .sdot { background: var(--ok); }
+@keyframes pulse { 50% { opacity: .3; } }
+#peek { border-bottom: 1px solid var(--line); background: var(--panel); flex: 0 0 auto; }
+.peek-head { display: flex; align-items: center; gap: 6px; padding: 6px 8px 6px 10px; font-size: 12px; color: var(--ink-dim); }
+.peek-head > [data-icon] svg { width: 14px; height: 14px; }
+#peek-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; color: var(--ink); }
+#peek-view { margin: 0 8px; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; background: #fff;
+             aspect-ratio: 1280 / 900; max-height: 42vh; display: flex; align-items: flex-start; justify-content: center; }
+#peek-img { width: 100%; height: 100%; object-fit: contain; object-position: top; display: block; pointer-events: none; }
+#peek-foot { padding: 5px 10px 7px; font-size: 11.5px; color: var(--ink-faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

@@ -48,6 +48,27 @@
     </div>
   </div>
 
+  <h2 id="agent">Agent browsing</h2>
+  <div class="list">
+    <div class="field">
+      <label for="deny">Sites that always ask</label>
+      <textarea id="deny" rows="6" spellcheck="false" style="width:100%;resize:vertical;font-family:var(--mono);font-size:12.5px"></textarea>
+      <div class="hint">One per line. mate needs your approval for <b>any</b> action on these sites in its Spaces, reading included.
+        <code>example.com</code> covers its subdomains; <code>*</code> is a wildcard (<code>*bank*</code>).</div>
+    </div>
+    <div class="field">
+      <label for="allow">Only these sites (optional)</label>
+      <textarea id="allow" rows="3" spellcheck="false" style="width:100%;resize:vertical;font-family:var(--mono);font-size:12.5px" placeholder="empty = any site"></textarea>
+      <div class="hint">When set, going anywhere else needs your approval.</div>
+    </div>
+    <div class="field">
+      <label for="max-spaces">Spaces at once</label>
+      <div><input id="max-spaces" type="number" min="1" max="12" style="width:80px"></div>
+      <div class="hint">Always asks: submitting forms, buying, sending or posting, running scripts. Never: typing passwords.
+        Idle Spaces close after 30 minutes.</div>
+    </div>
+  </div>
+
   <h2>Privacy</h2>
   <div class="list">
     <div class="field">

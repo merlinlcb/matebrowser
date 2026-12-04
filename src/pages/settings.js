@@ -27,6 +27,10 @@ async function load() {
   $('adblock-info').textContent = info.adblock.active ? `${info.adblock.blocked} requests blocked this session` : (c.adblock.enabled ? 'loading filter lists…' : '');
   $('dl-dir').textContent = c.downloads.dir || 'System Downloads folder';
   if (document.activeElement !== $('sysmate')) $('sysmate').value = c.sysmate.url;
+  const a = c.agent || {};
+  if (document.activeElement !== $('deny')) $('deny').value = (a.denyDomains || []).join('\n');
+  if (document.activeElement !== $('allow')) $('allow').value = (a.allowDomains || []).join('\n');
+  $('max-spaces').value = a.maxSpaces || 4;
   $('about').textContent = `Mate Browser ${info.versions.app} · Electron ${info.versions.electron} · Chromium ${info.versions.chrome}`;
   $('cfg-file').textContent = info.file;
   $('data-dir').textContent = info.dataDir;
@@ -39,6 +43,10 @@ $('adblock').onchange = (e) => set({ adblock: { enabled: e.target.checked } });
 $('sysmate').onchange = (e) => set({ sysmate: { url: e.target.value.trim() } });
 $('dl-pick').onclick = async () => { const d = await api.invoke('pages:pick-dir'); if (d) set({ downloads: { dir: d } }); };
 $('dl-reset').onclick = () => set({ downloads: { dir: '' } });
+const lines = (v) => v.split(/[\n,]+/).map((x) => x.trim().toLowerCase()).filter(Boolean);
+$('deny').onchange = (e) => set({ agent: { denyDomains: lines(e.target.value) } });
+$('allow').onchange = (e) => set({ agent: { allowDomains: lines(e.target.value) } });
+$('max-spaces').onchange = (e) => set({ agent: { maxSpaces: Number(e.target.value) } });
 $('clear-cache').onclick = () => api.invoke('pages:clear-data', 'cache');
 $('clear-cookies').onclick = () => api.invoke('pages:clear-data', 'cookies');
 
