@@ -20,7 +20,7 @@ const { Control } = require('./control');
 
 const SRC = path.join(__dirname, '..');
 const PAGES_DIR = path.join(SRC, 'pages');
-const PAGE_HOSTS = new Set(['newtab', 'history', 'bookmarks', 'downloads', 'settings', 'error']);
+const PAGE_HOSTS = new Set(['newtab', 'history', 'bookmarks', 'downloads', 'settings', 'accounts', 'error']);
 
 app.setName('matebrowser');
 protocol.registerSchemesAsPrivileged([
@@ -539,6 +539,11 @@ function setupPagesIpc() {
     config.update(clean);
     if (clean.sysmate) b.send('mate:reconnect');
     return config.get();
+  });
+  // mail/calendar/Paperclip setup: only the mate://accounts page may call it
+  pagesHandle('pages:setup', (e, action, payload) => {
+    if (new URL(e.senderFrame.url).hostname !== 'accounts') throw new Error('not allowed');
+    return sysmate.setup(String(action), payload);
   });
   pagesHandle('pages:pick-dir', async () => {
     const r = await dialog.showOpenDialog(b.win, { properties: ['openDirectory', 'createDirectory'] });

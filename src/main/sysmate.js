@@ -104,8 +104,45 @@ function startService() {
   });
 }
 
+// Setup endpoints (/api/setup/*): mail accounts, Outlook sign-in, calendar, Paperclip.
+// Secrets go in POST bodies, so this refuses to talk to anything but this computer.
+const SETUP = {
+  status: ['GET', () => '/api/setup/status'],
+  'mail-add': ['POST', () => '/api/setup/mail', 180000],
+  'mail-remove': ['POST', () => '/api/setup/mail/remove'],
+  'mail-test': ['POST', () => '/api/setup/mail/test', 180000],
+  'outlook-start': ['POST', () => '/api/setup/outlook/start', 60000],
+  'outlook-status': ['GET', (p) => '/api/setup/outlook/' + encodeURIComponent(String(p.name || ''))],
+  'outlook-cancel': ['POST', () => '/api/setup/outlook/cancel'],
+  calendar: ['POST', () => '/api/setup/calendar', 180000],
+  'calendar-list': ['GET', () => '/api/setup/calendar/list', 180000],
+  'calendar-choose': ['POST', () => '/api/setup/calendar/choose'],
+  paperclip: ['POST', () => '/api/setup/paperclip', 180000],
+  'paperclip-remove': ['POST', () => '/api/setup/paperclip/remove'],
+  test: ['POST', () => '/api/setup/test', 300000],
+};
+
+function isLoopback() {
+  try {
+    const h = new URL(base()).hostname.replace(/^\[|\]$/g, '');
+    return h === 'localhost' || h === '::1' || /^127\./.test(h);
+  } catch { return false; }
+}
+
+function setup(action, payload) {
+  const spec = SETUP[action];
+  if (!spec) return Promise.resolve({ ok: false, status: 400, error: 'unknown setup action' });
+  if (!isLoopback()) {
+    return Promise.resolve({ ok: false, status: 403, error: `Setup only works with a SysMate on this computer (the SysMate address is ${base()}).` });
+  }
+  const [method, path, timeout] = spec;
+  const p = payload && typeof payload === 'object' ? payload : {};
+  return safe(() => api(path(p), { method, body: method === 'POST' ? p : undefined, timeout: timeout || 20000 }));
+}
+
 module.exports = {
   base,
+  setup,
   state: () => safe(() => api('/api/state', { timeout: 20000 })),
   history: () => safe(() => api('/api/history')),
   setModel: (model) => safe(() => api('/api/model', { method: 'POST', body: { model } })),

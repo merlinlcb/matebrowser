@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'">
+<title>Mail, calendar and Paperclip</title>
+<link rel="stylesheet" href="pages.css">
+<link rel="stylesheet" href="accounts.css">
+</head>
+<body>
+<div class="wrap">
+  <h1>Mail, calendar and Paperclip
+    <span style="flex:1"></span>
+    <button id="test-all" class="primary">Test everything</button>
+  </h1>
+  <p class="lead">What mate can reach for you. Passwords and keys go straight to SysMate on this computer, are stored in
+    <code>~/.config/sysmate/</code> readable only by you, and are never shown again or given to the model.
+    The same settings are in the terminal as <code>mate-setup</code>.</p>
+
+  <div id="down" class="banner err" hidden></div>
+  <div id="test-results" class="list" hidden></div>
+
+  <h2>Mail accounts</h2>
+  <div class="list" id="accounts"><div class="empty">Loading…</div></div>
+
+  <details id="add-box" class="card">
+    <summary>Add a mail account</summary>
+    <form id="add" autocomplete="off">
+      <div class="field">
+        <label for="provider">Provider</label>
+        <select id="provider"></select>
+        <div class="hint" id="provider-help"></div>
+      </div>
+      <div class="field">
+        <label for="user">Email address</label>
+        <input id="user" type="email" spellcheck="false" placeholder="you@example.com" required>
+      </div>
+      <div class="field">
+        <label for="name">Short name</label>
+        <input id="name" type="text" spellcheck="false" placeholder="filled in from the address" pattern="[A-Za-z0-9_\-]{1,40}" maxlength="40" required>
+        <div class="hint">What mate calls this account (letters, digits, - and _).</div>
+      </div>
+      <div class="field only-other">
+        <label for="imap">IMAP server</label>
+        <input id="imap" type="text" spellcheck="false" placeholder="imap.example.com (port 993, SSL)">
+      </div>
+      <div class="field only-other">
+        <label for="smtp">SMTP server</label>
+        <input id="smtp" type="text" spellcheck="false" placeholder="smtp.example.com (port 587, STARTTLS)">
+      </div>
+      <div class="field only-password">
+        <label for="password">App password</label>
+        <input id="password" type="password" autocomplete="new-password" spellcheck="false">
+      </div>
+      <div class="field only-outlook">
+        <label for="client-id">Azure application (client) ID</label>
+        <input id="client-id" type="text" spellcheck="false" placeholder="00000000-0000-0000-0000-000000000000">
+        <div class="hint">
+          <details>
+            <summary>How to get one (one time, shared by all your Outlook accounts)</summary>
+            <ol>
+              <li>Open <a href="https://entra.microsoft.com" target="_blank">entra.microsoft.com</a> and sign in with any of the Outlook accounts → <b>App registrations</b> → <b>New registration</b>.</li>
+              <li>Name it <code>mate</code>. Supported account types: <b>Personal Microsoft accounts only</b>. Leave Redirect URI empty. Register.</li>
+              <li><b>Authentication</b> → <b>Allow public client flows</b> = Yes → Save. No API permissions are needed.</li>
+              <li>Copy the <b>Application (client) ID</b> here. After saving you sign in once with a code shown on this page.</li>
+            </ol>
+          </details>
+        </div>
+      </div>
+      <div class="field">
+        <span></span>
+        <div class="row">
+          <button type="submit" class="primary" id="add-btn">Save and test</button>
+          <span id="add-msg" class="msg"></span>
+        </div>
+      </div>
+    </form>
+  </details>
+
+  <h2>Calendar (Nextcloud)</h2>
+  <div class="list">
+    <div class="field">
+      <label>Status</label>
+      <div id="cal-status"></div>
+    </div>
+    <form id="cal" autocomplete="off">
+      <div class="field">
+        <label for="cal-url">Nextcloud address</label>
+        <input id="cal-url" type="url" spellcheck="false">
+      </div>
+      <div class="field">
+        <label for="cal-user">Username</label>
+        <input id="cal-user" type="text" spellcheck="false">
+      </div>
+      <div class="field">
+        <label for="cal-pass">App password</label>
+        <input id="cal-pass" type="password" autocomplete="new-password">
+        <div class="hint" id="cal-help"></div>
+      </div>
+      <div class="field">
+        <span></span>
+        <div class="row">
+          <button type="submit" class="primary" id="cal-btn">Connect</button>
+          <button type="button" id="cal-pick-btn" hidden>Choose calendars…</button>
+          <span id="cal-msg" class="msg"></span>
+        </div>
+      </div>
+    </form>
+    <div id="cal-pick" hidden>
+      <div class="field">
+        <label>Calendars</label>
+        <div>
+          <table class="cals"><thead><tr><th>Calendar</th><th>mate reads it</th><th>New events go here</th></tr></thead>
+            <tbody id="cal-rows"></tbody></table>
+        </div>
+      </div>
+      <div class="field">
+        <span></span>
+        <div class="row"><button id="cal-save" class="primary">Save calendars</button><span id="cal-pick-msg" class="msg"></span></div>
+      </div>
+    </div>
+  </div>
+
+  <h2>Paperclip</h2>
+  <div class="list">
+    <div class="field">
+      <label>Status</label>
+      <div id="pc-status"></div>
+    </div>
+    <form id="pc" autocomplete="off">
+      <div class="field">
+        <label for="pc-key">API key</label>
+        <input id="pc-key" type="password" autocomplete="new-password" spellcheck="false">
+        <div class="hint" id="pc-help"></div>
+      </div>
+      <div class="field">
+        <span></span>
+        <div class="row">
+          <button type="submit" class="primary" id="pc-btn">Save and test</button>
+          <button type="button" id="pc-remove" class="danger" hidden>Disconnect</button>
+          <span id="pc-msg" class="msg"></span>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+<script src="common.js"></script>
+<script src="accounts.js"></script>
+</body>
+</html>

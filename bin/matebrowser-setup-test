@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Phase 3 API test: SysMate's /api/setup/* with a throwaway HOME (no real accounts touched).
+set -euo pipefail
+HERE="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
+if [ -f /.flatpak-info ]; then exec flatpak-spawn --host "$HERE/bin/matebrowser-setup-test" "$@"; fi
+SYSMATE_DIR="${SYSMATE_DIR:-$HOME/sysmate}"
+SYSMATE_DIR="$SYSMATE_DIR" exec "$SYSMATE_DIR/.venv/bin/python" "$HERE/test/setup_api.py"

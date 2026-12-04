@@ -6,7 +6,7 @@ Each phase chat updates this file before it ends.
 |---|---|---|---|
 | 1. Browser shell + mate sidebar | **done** (pending Merlin's daily-use check) | 2026-12-04 | Smoke test 29/29 incl. a real SysMate chat + approval reject |
 | 2. Agent browsing | **done** (pending Merlin's real-site check + Goose) | 2026-12-04 | agent 35/35, e2e 8/8 (live SysMate), clients 8/8, smoke 29/29; bench gpt-oss 30/30, Strata 18/20 |
-| 3. Setup GUI | not started | | |
+| 3. Setup GUI | **done** (pending Merlin's own Outlook sign-in) | 2026-12-04 | API 46/46, GUI 28/28 (REAL=1), `mate-setup test` passes for GUI-added accounts, CLI output identical to before, smoke 29/29 |
 | 4. Model install/pick/serve | not started | | |
 | 5. Packaging + install | not started | | |
 
@@ -96,6 +96,28 @@ Each phase chat updates this file before it ends.
 - **Bench** (`bench_browser.py`, 10 cases): gpt-oss:20b 30/30 (median 0.6 s/call); Strata 18/20
   (1.4 s). Strata's two misses: on "close all the spaces" it called `browser_spaces list` first.
 
+## Phase 3: what was built
+
+- **SysMate** (backup `~/sysmate.bak-pre-phase3-2026-12-04.tgz`; `sysmate.service` restarted):
+  - `mate_setup.py` is now plain functions (`list_accounts`, `add_account`, `remove_account`,
+    `test_account`, `OutlookLogin`, `calendar_connect/list/choose/test`, `paperclip_save/test/remove`,
+    raising `SetupError` with a safe message). The CLI is a prompt layer over them. Old and new CLI
+    were run side by side with the same scripted input in throwaway HOMEs: output, files and modes
+    are identical (apart from Microsoft's per-request trace IDs). Stricter checks (hostnames, control
+    chars, calendar slugs) apply only with `strict=True` (the API), so the CLI accepts what it did.
+  - `app.py` `/api/setup/*` (list in the SysMate README, "Setup API"). Guard: loopback client +
+    loopback Host header + no foreign Origin/Sec-Fetch-Site + JSON-only POSTs. Bodies are parsed by
+    hand (FastAPI's 422 echoes input). Secrets are never returned or logged.
+  - Outlook in the GUI runs the unchanged `mailtool.py login NAME` in the background, parses the
+    code and link from its first line, and the page polls `/api/setup/outlook/{name}`.
+- **Browser**: `mate://accounts` (`src/pages/accounts.*`), linked from Settings and the ☰ menu.
+  `pages:setup` IPC only from that frame, and `sysmate.setup()` refuses a non-loopback SysMate URL.
+- **Tests**: `bin/matebrowser-setup-test` (46 API checks: guard, validation, modes, no-echo, stub
+  Microsoft flow incl. cancel, fake CalDAV), `bin/matebrowser-accounts-test` (28 GUI checks against a
+  throwaway SysMate on :8770). With `REAL=1` it adds a real Purelymail account and the real Nextcloud
+  calendar through the page into the throwaway HOME, and `mate-setup test` there passes.
+  Live: `/api/setup/test` on the real config gives 3 mail + calendar all OK.
+
 ## Gotchas for later phases
 
 - **Testing from the Flatpak sandbox:** its `/tmp` is not the host's. Anything run with
@@ -148,6 +170,25 @@ Each phase chat updates this file before it ends.
 - Not built: per-Space sessions (all Spaces share the user's logins by design), Space persistence
   across browser restarts, OOPIF snapshots, accepting `confirm()` dialogs, file uploads.
 
+- **`mailtool.py list` exits 0 when a login fails** (per-account `  ! Error` line). `mate-setup test`
+  always printed that as `test:   ! ...` instead of `FAILED`. The API counts `!` as a failure.
+- Setup endpoints refuse requests that carry an `Origin` other than SysMate's own. Node/Electron
+  main-process `fetch` sends none, so any new client must call from main, not from a page.
+- Personal values still hard-coded in SysMate, for phase 5's config audit: `DEFAULT_CAL_URL` and
+  the help text in `mate_setup.py` (cloud.merlinlcb.com, clip.merlinlcb.com), the `papertool.py`
+  API and company id, and the ntfy host in `caltool.py`. The GUI lets you type a different Nextcloud
+  address. Paperclip can't be pointed elsewhere yet.
+
+## What's left / not done in phase 3
+
+- No Outlook account exists, so the real Microsoft sign-in was only tested up to Microsoft
+  rejecting a made-up client ID (the page showed the error). The code/link/poll path was tested
+  with a stub. Merlin: add an Outlook account at mate://accounts to try it for real.
+- Paperclip isn't connected (no key yet). Save/test was tested with a stub. A real key goes in at
+  mate://accounts → Paperclip.
+- SysMate's own web UI has no setup page (not in scope). It could use the same endpoints, since
+  same-origin requests are allowed.
+
 ## Log
 
 - 2026-12-04: plan approved (docs/PLAN.md). Repo created, no code yet, no git remotes yet.
@@ -157,3 +198,5 @@ Each phase chat updates this file before it ends.
 - 2026-12-04: phase 2 built: Spaces + peek + badges, CDP driver, control socket + approval tokens,
   SysMate browser_* tools + precheck gate, MCP, mate-browser CLI + Goose skill, bench. All tests
   pass (see above). SysMate backup: `~/sysmate.bak-pre-phase2-2026-12-04.tgz`.
+- 2026-12-04: phase 3 built: mate_setup refactor + /api/setup/*, mate://accounts page, tests (API 46/46,
+  GUI 28/28 with REAL=1, smoke 29/29). SysMate backup: `~/sysmate.bak-pre-phase3-2026-12-04.tgz`.

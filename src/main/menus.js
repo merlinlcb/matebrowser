@@ -132,6 +132,7 @@ function mainMenu(b, x, y) {
     { label: 'Developer tools', accelerator: 'F12', enabled: Boolean(t), click: () => t && t.wc.toggleDevTools() },
     { type: 'separator' },
     { label: 'Settings', click: () => b.openInternal('settings') },
+    { label: 'Mail, calendar and Paperclip', click: () => b.openInternal('accounts') },
     { label: 'Keyboard shortcuts', click: () => b.openInternal('settings', '#shortcuts') },
     { type: 'separator' },
     { label: 'Quit', accelerator: 'Ctrl+Q', click: () => b.quit() },

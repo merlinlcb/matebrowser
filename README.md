@@ -14,6 +14,9 @@ bin/matebrowser-smoke  # smoke test with a throwaway profile; CHAT=1 also runs a
 bin/matebrowser-agent-test  # phase 2: Spaces over the control socket vs a local test shop (no SysMate needed)
 bin/matebrowser-e2e         # phase 2: real mate turns (live SysMate) browse + approve a purchase
 bin/matebrowser-clients     # phase 2: mate-browser CLI (Goose), MCP, and the mate CLI
+bin/matebrowser-setup-test  # phase 3: SysMate /api/setup/* (throwaway HOME, fake CalDAV, stub Microsoft)
+bin/matebrowser-accounts-test  # phase 3: drives mate://accounts vs a throwaway SysMate on :8770
+                               #   REAL=1 also adds a real mail account + calendar (throwaway HOME) and runs mate-setup test
 ```
 
 `e2e` and `clients` bind the REAL control socket so the live SysMate can reach them: close
@@ -51,9 +54,10 @@ src/main/      main process
   risk.js        what needs approval (submit/buy/send/eval/deny-listed) and what is refused (passwords)
 src/preload/   chrome.js (browser UI), pages.js (all tabs; only exposes an API on mate:// pages), popup.js
 src/renderer/  browser UI: tab strip, toolbar, find bar, mate sidebar, address-bar popup
-src/pages/     mate://newtab, history, bookmarks, downloads, settings, error
+src/pages/     mate://newtab, history, bookmarks, downloads, settings, accounts, error
 test/smoke.js  driven end-to-end test (phase 1)
 test/agent.js, e2e.js, clients.js   phase 2 tests (see Run)
+test/setup_api.py, accounts.js       phase 3 tests (see Run)
 ```
 
 ## Design notes
@@ -93,3 +97,14 @@ test/agent.js, e2e.js, clients.js   phase 2 tests (see Run)
   token from `classify`. The token is bound to the exact call, the Space and the element (backend
   node + host), and expires in 15 minutes. mate's agent gets one by showing the user an approval
   card. MCP and the `mate-browser` CLI never get one, so they can only do the low-risk things.
+
+## Accounts setup (phase 3)
+
+- `mate://accounts` (Settings → mate → *Mail, calendar and Paperclip*, or the ☰ menu): mail accounts
+  with the provider help text, Outlook device-code sign-in (code + link shown in the page, polled),
+  Nextcloud calendar (connect, then pick which calendars mate reads and where new events go),
+  Paperclip key, and *Test everything*.
+- It calls SysMate's `/api/setup/*` through main (`sysmate.setup()`), which refuses unless the
+  SysMate address is loopback, so secrets never leave the machine. Only the `mate://accounts`
+  frame may use the `pages:setup` IPC. Secret fields are cleared after sending and are never
+  sent back by SysMate.
