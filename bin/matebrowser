@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Dev launcher for Mate Browser. Runs Electron on the host (works from inside the
+# VSCodium Flatpak too) with native Wayland where available.
+set -euo pipefail
+HERE="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
+
+if [ -f /.flatpak-info ]; then
+  exec flatpak-spawn --host "$HERE/bin/matebrowser" "$@"
+fi
+
+# nvm installs node per user; pick the newest one if node isn't already on PATH
+if ! command -v node >/dev/null 2>&1; then
+  NODE_BIN="$(ls -d "$HOME"/.nvm/versions/node/*/bin 2>/dev/null | sort -V | tail -1 || true)"
+  [ -n "$NODE_BIN" ] && export PATH="$NODE_BIN:$PATH"
+fi
+
+ELECTRON="$HERE/node_modules/electron/dist/electron"
+if [ ! -x "$ELECTRON" ]; then
+  echo "Electron is not installed. Run: (cd $HERE && npm install)" >&2
+  exit 1
+fi
+exec "$ELECTRON" --ozone-platform-hint=auto --enable-features=WaylandWindowDecorations "$HERE" "$@"

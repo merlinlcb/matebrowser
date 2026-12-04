@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'">
+<title>Settings</title>
+<link rel="stylesheet" href="pages.css">
+</head>
+<body>
+<div class="wrap">
+  <h1>Settings <span class="saved" id="saved" hidden>Saved</span></h1>
+
+  <h2>Browsing</h2>
+  <div class="list">
+    <div class="field">
+      <label for="engine">Search engine</label>
+      <select id="engine"></select>
+      <div class="hint">Used for anything typed in the address bar that isn't an address. Add your own under <code>search.engines</code> in the config file.</div>
+    </div>
+    <div class="field">
+      <label for="homepage">Home / new tab page</label>
+      <input id="homepage" type="text" placeholder="mate://newtab">
+    </div>
+    <div class="field">
+      <label for="restore">Reopen tabs on start</label>
+      <div><input id="restore" type="checkbox"></div>
+    </div>
+    <div class="field">
+      <label for="adblock">Block ads and trackers</label>
+      <div><input id="adblock" type="checkbox"> <span id="adblock-info" style="color:var(--ink-faint);font-size:12.5px"></span></div>
+    </div>
+    <div class="field">
+      <label>Download folder</label>
+      <div style="display:flex;gap:8px;align-items:center">
+        <code id="dl-dir" style="flex:1;overflow:hidden;text-overflow:ellipsis"></code>
+        <button id="dl-pick" class="small">Change…</button>
+        <button id="dl-reset" class="ghost small">Default</button>
+      </div>
+    </div>
+  </div>
+
+  <h2>mate</h2>
+  <div class="list">
+    <div class="field">
+      <label for="sysmate">SysMate address</label>
+      <input id="sysmate" type="text" placeholder="http://127.0.0.1:8760">
+      <div class="hint">The SysMate service that runs mate. Mail, calendar and model setup arrive in later versions.</div>
+    </div>
+  </div>
+
+  <h2>Privacy</h2>
+  <div class="list">
+    <div class="field">
+      <label>Site data</label>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <a href="mate://history/"><button class="small">History…</button></a>
+        <button id="clear-cache" class="small">Clear cache</button>
+        <button id="clear-cookies" class="danger small">Clear cookies and site data</button>
+      </div>
+    </div>
+  </div>
+
+  <h2 id="shortcuts">Keyboard shortcuts</h2>
+  <div class="list">
+    <table class="keys">
+      <tr><td>New tab / reopen closed tab</td><td><kbd>Ctrl</kbd>+<kbd>T</kbd> · <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>T</kbd></td></tr>
+      <tr><td>Close tab</td><td><kbd>Ctrl</kbd>+<kbd>W</kbd> · middle-click the tab</td></tr>
+      <tr><td>Next / previous tab</td><td><kbd>Ctrl</kbd>+<kbd>Tab</kbd> · <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Tab</kbd> · <kbd>Ctrl</kbd>+<kbd>PgDn</kbd>/<kbd>PgUp</kbd></td></tr>
+      <tr><td>Go to tab 1–8 / last tab</td><td><kbd>Ctrl</kbd>+<kbd>1</kbd>…<kbd>8</kbd> · <kbd>Ctrl</kbd>+<kbd>9</kbd></td></tr>
+      <tr><td>Address bar</td><td><kbd>Ctrl</kbd>+<kbd>L</kbd> · <kbd>Alt</kbd>+<kbd>D</kbd> · <kbd>F6</kbd> (<kbd>Alt</kbd>+<kbd>Enter</kbd> opens in a new tab)</td></tr>
+      <tr><td>Back / forward</td><td><kbd>Alt</kbd>+<kbd>←</kbd> · <kbd>Alt</kbd>+<kbd>→</kbd> · mouse side buttons</td></tr>
+      <tr><td>Reload / ignore cache</td><td><kbd>Ctrl</kbd>+<kbd>R</kbd> · <kbd>F5</kbd> · <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>R</kbd></td></tr>
+      <tr><td>Home</td><td><kbd>Alt</kbd>+<kbd>Home</kbd></td></tr>
+      <tr><td>Find in page / next / previous</td><td><kbd>Ctrl</kbd>+<kbd>F</kbd> · <kbd>F3</kbd> / <kbd>Ctrl</kbd>+<kbd>G</kbd> · <kbd>Shift</kbd>+<kbd>F3</kbd></td></tr>
+      <tr><td>Zoom in / out / reset</td><td><kbd>Ctrl</kbd>+<kbd>=</kbd> · <kbd>Ctrl</kbd>+<kbd>-</kbd> · <kbd>Ctrl</kbd>+<kbd>0</kbd> · <kbd>Ctrl</kbd>+scroll</td></tr>
+      <tr><td>Bookmark page</td><td><kbd>Ctrl</kbd>+<kbd>D</kbd></td></tr>
+      <tr><td>History / downloads / bookmarks</td><td><kbd>Ctrl</kbd>+<kbd>H</kbd> · <kbd>Ctrl</kbd>+<kbd>J</kbd> · <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd></td></tr>
+      <tr><td>Toggle mate sidebar / ask mate</td><td><kbd>Ctrl</kbd>+<kbd>B</kbd> · <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>K</kbd></td></tr>
+      <tr><td>Full screen / developer tools</td><td><kbd>F11</kbd> · <kbd>F12</kbd> or <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>I</kbd></td></tr>
+      <tr><td>View source / print / quit</td><td><kbd>Ctrl</kbd>+<kbd>U</kbd> · <kbd>Ctrl</kbd>+<kbd>P</kbd> · <kbd>Ctrl</kbd>+<kbd>Q</kbd></td></tr>
+    </table>
+  </div>
+
+  <h2>About</h2>
+  <div class="list"><div class="field"><label>Version</label><div id="about"></div></div>
+    <div class="field"><label>Config file</label><code id="cfg-file"></code></div>
+    <div class="field"><label>Profile data</label><code id="data-dir"></code></div>
+  </div>
+</div>
+<script src="common.js"></script>
+<script src="settings.js"></script>
+</body>
+</html>

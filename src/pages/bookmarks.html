@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'">
+<title>Bookmarks</title>
+<link rel="stylesheet" href="pages.css">
+</head>
+<body>
+<div class="wrap">
+  <h1>Bookmarks</h1>
+  <div class="toolbar">
+    <input id="q" type="search" placeholder="Search bookmarks" autofocus>
+  </div>
+  <form class="toolbar" id="add">
+    <input id="add-url" type="url" placeholder="https://…" style="flex:2" required>
+    <input id="add-title" type="text" placeholder="Title (optional)" style="flex:1">
+    <button class="primary">Add</button>
+  </form>
+  <div class="list" id="out"></div>
+  <p style="color:var(--ink-faint);font-size:12.5px;margin-top:14px">Press <kbd>Ctrl</kbd>+<kbd>D</kbd> on any page to bookmark it.</p>
+</div>
+<script src="common.js"></script>
+<script src="bookmarks.js"></script>
+</body>
+</html>

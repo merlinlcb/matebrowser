@@ -1,0 +1,16 @@
+[Desktop Entry]
+Type=Application
+Name=Mate Browser
+GenericName=Web Browser
+Comment=Web browser with the mate assistant built in
+Exec=@EXEC@ %U
+Icon=matebrowser
+Terminal=false
+StartupWMClass=matebrowser
+Categories=Network;WebBrowser;
+MimeType=text/html;x-scheme-handler/http;x-scheme-handler/https;
+Actions=new-tab;
+
+[Desktop Action new-tab]
+Name=New tab
+Exec=@EXEC@

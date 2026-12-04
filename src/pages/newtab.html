@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'">
+<title>New tab</title>
+<link rel="stylesheet" href="pages.css">
+<style>
+  .hero { display: flex; flex-direction: column; align-items: center; padding-top: 12vh; }
+  .logo { font-size: 30px; font-weight: 700; letter-spacing: .3px; margin-bottom: 22px; }
+  .logo span { color: var(--accent); }
+  form { width: min(640px, 100%); }
+  #q { width: 100%; padding: 12px 18px; border-radius: 24px; font-size: 16px; background: var(--panel); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 10px; width: min(760px, 100%); margin-top: 8px; }
+  .site { display: flex; flex-direction: column; align-items: center; gap: 7px; padding: 14px 8px; border-radius: 12px;
+          color: var(--ink); text-decoration: none !important; border: 1px solid transparent; }
+  .site:hover { background: var(--panel); border-color: var(--line); }
+  .site .tile-letter { width: 42px; height: 42px; font-size: 18px; border-radius: 12px; }
+  .site .n { font-size: 12.5px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-dim); }
+  .section { width: min(760px, 100%); }
+  .links { margin-top: 36px; display: flex; gap: 18px; font-size: 13px; }
+</style>
+</head>
+<body>
+<div class="wrap hero">
+  <div class="logo">Mate <span>Browser</span></div>
+  <form id="f"><input id="q" type="search" placeholder="Search or enter address" autofocus autocomplete="off"></form>
+  <div class="section" id="marks-sec"><h2>Bookmarks</h2><div class="grid" id="marks"></div></div>
+  <div class="section" id="top-sec"><h2>Most visited</h2><div class="grid" id="top"></div></div>
+  <div class="links">
+    <a href="mate://history/">History</a>
+    <a href="mate://bookmarks/">Bookmarks</a>
+    <a href="mate://downloads/">Downloads</a>
+    <a href="mate://settings/">Settings</a>
+  </div>
+</div>
+<script src="common.js"></script>
+<script src="newtab.js"></script>
+</body>
+</html>

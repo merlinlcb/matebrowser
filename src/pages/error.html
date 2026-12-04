@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'">
+<title>Can’t open this page</title>
+<link rel="stylesheet" href="pages.css">
+<style>
+  .box { max-width: 600px; margin: 14vh auto 0; padding: 0 24px; }
+  h1 { font-size: 24px; }
+  .url { color: var(--ink-dim); word-break: break-all; }
+  code { color: var(--ink-faint); }
+  .row { display: flex; gap: 10px; margin-top: 22px; }
+</style>
+</head>
+<body>
+<div class="box">
+  <h1 id="title">This page can’t be reached</h1>
+  <p class="url" id="url"></p>
+  <p id="desc"></p>
+  <p><code id="code"></code></p>
+  <div class="row"><button class="primary" id="retry">Try again</button></div>
+</div>
+<script src="error.js"></script>
+</body>
+</html>

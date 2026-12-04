@@ -1,0 +1,21 @@
+{
+  "name": "matebrowser",
+  "productName": "Mate Browser",
+  "version": "0.1.0",
+  "description": "Desktop browser with SysMate's assistant mate built in",
+  "main": "src/main/main.js",
+  "private": true,
+  "license": "UNLICENSED",
+  "author": "Merlin",
+  "type": "commonjs",
+  "scripts": {
+    "start": "bin/matebrowser",
+    "check": "for f in src/*/*.js; do node --check \"$f\" || exit 1; done"
+  },
+  "dependencies": {
+    "@ghostery/adblocker-electron": "^2.20.3"
+  },
+  "devDependencies": {
+    "electron": "^45.6.1"
+  }
+}

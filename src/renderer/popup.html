@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'">
+<style>
+  :root { color-scheme: dark; }
+  html, body { margin: 0; background: transparent; font: 13px/1.4 system-ui, sans-serif; color: #e6edf3; overflow: hidden; }
+  #list { background: #161b22; border: 1px solid #2a3240; border-radius: 10px; padding: 4px; box-shadow: 0 8px 24px #0008; }
+  .row { display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 10px; border-radius: 7px; cursor: default; }
+  .row:hover { background: #1c2330; }
+  .row.sel { background: #1b2a3f; }
+  .kind { width: 16px; height: 16px; flex: 0 0 16px; color: #6b7889; }
+  .kind svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .kind.bookmark { color: #d29922; }
+  .text { min-width: 0; flex: 1; display: flex; gap: 8px; align-items: baseline; }
+  .title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 0 1 auto; }
+  .url { color: #6b9ee8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1 1 0; font-size: 12px; min-width: 60px; }
+</style>
+</head>
+<body>
+<div id="list"></div>
+<script src="popup.js"></script>
+</body>
+</html>

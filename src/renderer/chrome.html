@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https: http:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Mate Browser</title>
+<link rel="stylesheet" href="chrome.css">
+</head>
+<body>
+
+<div id="tabstrip">
+  <div id="tabs" role="tablist"></div>
+  <button id="newtab" class="icon" title="New tab (Ctrl+T)" data-icon="plus"></button>
+  <div class="drag-space"></div>
+</div>
+
+<div id="toolbar">
+  <button id="back" class="icon" title="Back (Alt+Left)" data-icon="back"></button>
+  <button id="forward" class="icon" title="Forward (Alt+Right)" data-icon="forward"></button>
+  <button id="reload" class="icon" title="Reload (Ctrl+R)" data-icon="reload"></button>
+  <button id="home" class="icon" title="Home (Alt+Home)" data-icon="home"></button>
+  <div id="omnibox">
+    <span id="site-icon" data-icon="search" title=""></span>
+    <input id="address" type="text" spellcheck="false" autocomplete="off"
+           placeholder="Search or enter address">
+    <button id="zoom" class="badge hidden" title="Reset zoom (Ctrl+0)"></button>
+    <button id="star" class="icon small" title="Bookmark this page (Ctrl+D)" data-icon="star"></button>
+  </div>
+  <button id="downloads" class="icon hidden" title="Downloads (Ctrl+J)" data-icon="download"><span id="dl-ring"></span></button>
+  <button id="mate-toggle" class="icon" title="mate sidebar (Ctrl+B)" data-icon="mate"></button>
+  <button id="menu" class="icon" title="Menu" data-icon="menu"></button>
+</div>
+
+<div id="findbar" class="hidden">
+  <input id="find-input" type="text" placeholder="Find in page" spellcheck="false">
+  <span id="find-count"></span>
+  <button id="find-prev" class="icon small" title="Previous (Shift+Enter)" data-icon="up"></button>
+  <button id="find-next" class="icon small" title="Next (Enter)" data-icon="down"></button>
+  <button id="find-close" class="icon small" title="Close (Esc)" data-icon="close"></button>
+</div>
+
+<div id="main">
+  <div id="content"></div>
+  <div id="resizer" title="Drag to resize"></div>
+  <aside id="sidebar">
+    <header id="mate-head">
+      <span class="dot off" id="mate-dot"></span>
+      <span class="brand">mate</span>
+      <select id="model" title="Model lane (from SysMate)"></select>
+      <span class="spacer"></span>
+      <button id="sudo-btn" class="pill locked" title="Unlock privileged actions">sudo</button>
+      <button id="reset" class="icon small" title="New chat" data-icon="newchat"></button>
+      <button id="webui" class="icon small" title="Open the SysMate web UI in a tab" data-icon="external"></button>
+    </header>
+
+    <div id="down" class="hidden">
+      <div class="down-card">
+        <div class="down-title">SysMate is not running</div>
+        <p id="down-detail">mate's brain is the SysMate service. Start it to chat.</p>
+        <div class="row">
+          <button id="start-sysmate" class="primary">Start SysMate</button>
+          <button id="retry" class="ghost">Retry</button>
+        </div>
+        <div id="start-msg" class="small-msg"></div>
+      </div>
+    </div>
+
+    <div id="log"></div>
+
+    <div id="composer">
+      <div id="ctx" class="hidden"></div>
+      <div class="composer-row">
+        <textarea id="input" rows="1" placeholder="Ask mate…  (Enter to send, Shift+Enter for a new line)"></textarea>
+      </div>
+      <div class="composer-actions">
+        <button id="share" class="ghost small" title="Send the current page (title, URL and selected text) with your message">
+          <span data-icon="page"></span> Share this page
+        </button>
+        <span id="status"></span>
+        <span class="spacer"></span>
+        <button id="stop" class="danger small hidden">Stop</button>
+        <button id="send" class="primary small">Send</button>
+      </div>
+    </div>
+    <div id="modal-host"></div>
+  </aside>
+</div>
+
+<script src="icons.js"></script>
+<script src="md.js"></script>
+<script src="chrome.js"></script>
+<script src="sidebar.js"></script>
+</body>
+</html>
