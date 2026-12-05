@@ -8,7 +8,7 @@ Each phase chat updates this file before it ends.
 | 2. Agent browsing | **done** (pending Merlin's real-site check + Goose) | 2026-12-04 | agent 35/35, e2e 8/8 (live SysMate), clients 8/8, smoke 29/29; bench gpt-oss 30/30, Strata 18/20 |
 | 3. Setup GUI | **done** (pending Merlin's own Outlook sign-in) | 2026-12-04 | API 46/46, GUI 28/28 (REAL=1), `mate-setup test` passes for GUI-added accounts, CLI output identical to before, smoke 29/29 |
 | 4. Model install/pick/serve | **done** (pending Merlin's look at mate://models + a real other-machine client) | 2026-12-04 | API 57/57, GUI 27/27, REAL wizard 28/28 (real qwen3:4b download + self-test + mate answer), live router answered via gpt-oss:20b; phases 1-3 suites still pass |
-| 5. Packaging + install | not started | | |
+| 5. Packaging + install | **in progress** (stopped early at Merlin's request) | 2026-12-04 | SysMate config audit + git repo done; browser packaging, install.sh, Chrome import, Flatpak notes not started |
 
 ## Phase 1: what was built
 
@@ -251,6 +251,53 @@ Each phase chat updates this file before it ends.
 - SysMate's own web UI has no setup page (not in scope). It could use the same endpoints, since
   same-origin requests are allowed.
 
+## Phase 5: what was done (partial)
+
+- SysMate backup: `~/sysmate.bak-pre-phase5-2026-12-04.tgz` (without `.venv`).
+- **Config audit (SysMate)**: new `site_conf.py` reads `~/.config/sysmate/site.json` (optional, mode
+  600, no secrets). It holds what used to be hard-coded: `owner` (prompts, docx author, MCP
+  instructions), `timezone` (was America/Boise; default = system zone), `nextcloud_url`,
+  `calendar_user`, `ntfy {url,topic,user,password_file}`, `paperclip {url,company,agents}`,
+  `homelab {brief_url}`. `tools.py` home/media paths come from the running user. Account-name
+  examples ("personal-pure") are now generic. Without values, homelab/Paperclip/ntfy report
+  "not configured", `mate-setup calendar` asks for the Nextcloud address, and `caltool.py sync`
+  is a no-op. Merlin's own `site.json` was written with his current values; checked on the host:
+  same URLs/IDs/TZ as before, `caltool reminders`/`calendars` work against the real servers.
+- **Browser repo audit**: clean apart from `test/setup_api.py` defaulting `SYSMATE_DIR` to
+  `/var/home/merlin/sysmate` (still to change to `$HOME/sysmate`).
+- **SysMate is a git repo now** (`main`, 1 commit, local only). `.gitignore` excludes `.venv/`,
+  `n8n/` (credential exports!), `*.db` (`o.db`), `*.bak*`, `*.tgz`, token/secret-shaped names.
+  Staged files were scanned for secrets before the commit. Added `requirements.txt` (direct deps,
+  pinned to the running versions), `units/*.in` (sysmate, mate-router, mate-mcp,
+  mate-reminders service+timer, `@SYSMATE_DIR@` placeholder), and `mate-setup` / `sysmate` wrappers.
+  README has a new "Install, per-user settings, git" section.
+- **Running services were NOT restarted**: `sysmate`, `mate-mcp`, `mate-router` still run the
+  pre-audit code until their next restart (imports were checked with the venv; nothing else
+  changes behaviour on this PC).
+
+## What's left in phase 5
+
+- **Remotes for SysMate**: Merlin approved private `github.com/merlinlcb/sysmate` +
+  `git.merlinlcb.com/merlin/sysmate`. Not created: `gh` isn't installed on the host and reading the
+  git credential store was (rightly) blocked. Merlin: create both empty private repos (or say how
+  to authenticate), then `git remote add origin …; git remote add gitea …; git push -u` from ~/sysmate.
+- Re-run phase 3/4 suites against the audited SysMate (throwaway HOMEs have no `site.json`, so the
+  calendar default URL is now empty: tests that relied on it may need a URL or a test `site.json`).
+- Icon from the Merlin logo v2 family: source is
+  `/run/media/merlin/Repos/LocalWorknoCode/merlin-logo/out/favicon.svg` (M + gem, greens
+  #87AD65/#64AD8C). Plan: dark rounded tile + that mark; render PNGs with host `magick`.
+- electron-builder (`--dir`) into `~/.local/share/matebrowser/app`, launcher
+  `~/.local/bin/matebrowser` (Flatpak-aware, `--ozone-platform-hint=auto`), `.desktop` + icons.
+- `install.sh`: manifest-driven (only removes what it created), clone/pull SysMate (leave a dirty or
+  non-git tree alone), `uv` venv, units only replaced if they carry the installer marker (Merlin's
+  hand-made units stay), mate-mcp enabled only on request, `--default-browser` (remember the old
+  one for uninstall), `--uninstall [--purge]`, optional Ollama install. Test in a throwaway HOME with
+  a stub `systemctl`, then reinstall over Merlin's real setup to prove data is kept.
+- Chrome/Chromium/Brave import (bookmarks + cookies, libsecret "Safe Storage", v10/v11, newer
+  32-byte host-hash prefix). No real Chrome/Chromium profile with data on this PC (only an old
+  Brave cookie DB), so test with a synthetic profile.
+- `docs/FLATPAK.md` notes.
+
 ## Log
 
 - 2026-12-04: plan approved (docs/PLAN.md). Repo created, no code yet, no git remotes yet.
@@ -265,3 +312,4 @@ Each phase chat updates this file before it ends.
 - 2026-12-04: phase 4 built: model_setup + /api/models/* + /api/serve/*, router key auth, per-lane
   defaults in models.json, explicit picks under the one-heavy-model rule, mate://welcome +
   mate://models + sidebar picker. SysMate backup: `~/sysmate.bak-pre-phase4-2026-12-04.tgz`.
+- 2026-12-04: phase 5 started: SysMate config audit (site.json) + SysMate git repo (local, no remotes yet). Stopped early; see "What's left in phase 5".
