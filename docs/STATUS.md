@@ -391,6 +391,20 @@ Each phase chat updates this file before it ends.
 - **Portability**: the new code uses only path.join/Electron APIs (no shell-outs). Phase 7 (Windows)
   is planned in PLAN.md with the audit of Linux-only spots in both repos.
 
+- **MIT license** in both repos (`LICENSE`, `package.json` `license: MIT`, README badges); the
+  packaged app ships `LICENSE` too.
+- **Releases**: `.github/workflows/release.yml` builds on a `v*` tag that matches `package.json`'s
+  version (checked) and publishes `matebrowser-linux-x64.tar.gz`, `matebrowser-linux-x86_64.AppImage`
+  and `SHA256SUMS` with fixed names, so `releases/latest/download/<name>` always works.
+  **v0.6.0** is the first: https://github.com/merlinlcb/matebrowser/releases/tag/v0.6.0, copied by
+  hand to Gitea (release id 9, same files, checksums verified).
+- `install.sh --release [vX.Y.Z]` downloads + checksum-verifies the release instead of building; it
+  is used automatically when Node.js isn't installed, so friends need only git + curl. Tested in a
+  throwaway HOME against the real v0.6.0. The packaged build was checked to load extensions (a test
+  extension's content script ran in the release-style build inside cage).
+- Merlin's own install updated to 0.6.0 (`./install.sh --app-from dist/linux-unpacked`): SysMate
+  code/packages unchanged, his hand-made units and wrappers kept.
+
 ## What's left / not done in phase 6
 
 - Merlin: try your own extensions (password manager, uBlock Origin Lite, …) at mate://extensions.
@@ -399,8 +413,10 @@ Each phase chat updates this file before it ends.
 - Not built: `chrome_url_overrides` (an extension's own new-tab page), `chrome.commands` keyboard
   shortcuts, side panels, per-site extension access ("on click"), Firefox auto-update (manual), and
   MV2 Chrome Web Store items (the store itself no longer offers them).
-- **License**: the repos are public but `package.json` says `UNLICENSED` and SysMate has no LICENSE,
-  so friends have no legal right to use them yet. Merlin to choose a license.
+- Gitea releases are copied by hand (Gitea has Actions enabled but no runner). To automate: register
+  a runner, or add a step to the GitHub workflow with a Gitea token secret.
+- SysMate has no releases of its own (install.sh clones it); tag it if that's ever wanted.
+- **Cutting a release**: bump `version` in package.json, commit, `git tag vX.Y.Z && git push origin vX.Y.Z`.
 
 ## Gotchas for later
 
@@ -441,3 +457,4 @@ Each phase chat updates this file before it ends.
 - 2026-12-04: phase 5 started: SysMate config audit (site.json) + SysMate git repo (local, no remotes yet). Stopped early; see "What's left in phase 5".
 - 2026-12-04: phase 5 finished: icon (logo v2), electron-builder dir build, install.sh (manifest, update, uninstall/purge, default browser, Ollama), Chrome/Chromium/Brave import, docs/FLATPAK.md. Installed over Merlin's setup; SysMate services restarted onto the audited code. SysMate remotes added but repos not created yet.
 - 2026-12-04: phase 6: SysMate remotes created + pushed; all four repos made public (history scanned first); browser extensions (Chrome Web Store, Firefox add-ons in compatibility mode, unpacked), onInstalled emulation, mate://extensions; tests moved into a headless cage; Windows planned as phase 7.
+- 2026-12-04: MIT license in both repos; release workflow + install.sh --release; v0.6.0 released on GitHub (Actions) and Gitea; Merlin's install updated to 0.6.0.
