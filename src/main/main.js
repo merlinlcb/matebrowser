@@ -17,10 +17,11 @@ const adblock = require('./adblock');
 const menus = require('./menus');
 const { Spaces } = require('./spaces');
 const { Control } = require('./control');
+const { Extensions } = require('./extensions');
 
 const SRC = path.join(__dirname, '..');
 const PAGES_DIR = path.join(SRC, 'pages');
-const PAGE_HOSTS = new Set(['newtab', 'history', 'bookmarks', 'downloads', 'settings', 'accounts', 'models', 'welcome', 'error']);
+const PAGE_HOSTS = new Set(['newtab', 'history', 'bookmarks', 'downloads', 'settings', 'accounts', 'models', 'welcome', 'extensions', 'error']);
 
 app.setName('matebrowser');
 protocol.registerSchemesAsPrivileged([
@@ -388,6 +389,7 @@ function setupIpc() {
   chromeHandle('tab:bookmark', () => b.toggleBookmark());
   chromeHandle('tab:state', () => b.tabs.snapshot());
   chromeHandle('menu:main', (x, y) => menus.mainMenu(b, x, y));
+  chromeHandle('menu:extensions', (x, y) => menus.extensionsMenu(b, x, y));
   chromeHandle('open:internal', (page) => { if (PAGE_HOSTS.has(page)) b.openInternal(page); });
 
   chromeHandle('find:start', (text, forward, findNext) => {
@@ -588,6 +590,31 @@ function setupPagesIpc() {
       return { ok: false, error: err.message };
     }
   });
+  // extensions: only mate://extensions may call it
+  pagesHandle('pages:extensions', async (e, action, payload) => {
+    if (new URL(e.senderFrame.url).hostname !== 'extensions') throw new Error('not allowed');
+    const x = b.ext;
+    const p = payload || {};
+    if (!x || !x.ready) return { ok: false, error: 'Extensions are still loading.' };
+    switch (String(action)) {
+      case 'list': return { ok: true, list: x.list(), autoUpdate: x.cfg().autoUpdate };
+      case 'enable': return x.setEnabled(String(p.key), Boolean(p.on));
+      case 'remove': return x.remove(String(p.key));
+      case 'options': return x.openOptions(String(p.key));
+      case 'install-chrome': return x.installChrome(String(p.input || ''));
+      case 'install-firefox': return x.installFirefox(String(p.input || ''));
+      case 'updates': return x.checkUpdates();
+      case 'auto-update': config.update({ extensions: { autoUpdate: Boolean(p.on) } }); return { ok: true, restart: true };
+      case 'add-unpacked': {
+        const r = await dialog.showOpenDialog(b.win, { title: 'Choose the extension folder (the one with manifest.json)', properties: ['openDirectory'] });
+        if (r.canceled || !r.filePaths[0]) return { ok: false, cancelled: true };
+        return x.addUnpacked(r.filePaths[0]);
+      }
+      case 'open-store': b.tabs.create('https://chromewebstore.google.com/category/extensions'); return { ok: true };
+      case 'open-amo': b.tabs.create('https://addons.mozilla.org/firefox/extensions/'); return { ok: true };
+      default: throw new Error('unknown action');
+    }
+  });
   pagesHandle('pages:pick-dir', async () => {
     const r = await dialog.showOpenDialog(b.win, { properties: ['openDirectory', 'createDirectory'] });
     return r.canceled ? '' : r.filePaths[0];
@@ -664,13 +691,14 @@ function createWindow() {
     },
     onCreated: (twc, tab) => {
       hookContents(twc);
+      if (b.ext) b.ext.addTab(twc);
       twc.on('context-menu', (_e, p) => menus.pageMenu(b, tab, p));
       twc.on('will-navigate', (e, url) => {
         // web pages may not navigate into the browser's own pages
         if (url.startsWith('mate:') && !twc.getURL().startsWith('mate:')) e.preventDefault();
       });
     },
-    onActivated: () => { hidePopup(); b.send('ui:tab-activated'); },
+    onActivated: (t) => { hidePopup(); if (b.ext) b.ext.selectTab(t.wc); b.send('ui:tab-activated'); },
     onFound: (r) => b.send('find:result', { active: r.activeMatchOrdinal, matches: r.matches }),
     onFullscreen: (on) => {
       b.win.setFullScreen(on);
@@ -749,6 +777,10 @@ app.whenReady().then(async () => {
   b.ses = session.fromPartition(PARTITION);
   setupSession(b.ses);
   setupIpc();
+  // registers the extension preloads synchronously, so they apply to the first tabs too;
+  // the installed extensions finish loading in the background
+  b.ext = new Extensions(b);
+  b.ext.init().catch((err) => console.error('extensions:', err.message));
   b.spaces = new Spaces({
     partition: PARTITION,
     onChange: (list, peek) => b.send('spaces:state', { list, peek }),

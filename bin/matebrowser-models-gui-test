@@ -6,7 +6,8 @@
 #   real question. Everything is deleted afterwards. Needs ~8 GB free RAM; refuses if Strata is loaded.
 set -euo pipefail
 HERE="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
-if [ -f /.flatpak-info ]; then exec flatpak-spawn --host --env=REAL="${REAL:-}" "$HERE/bin/matebrowser-models-gui-test" "$@"; fi
+. "$HERE/bin/test-display.sh"
+if [ -f /.flatpak-info ]; then exec flatpak-spawn --host --env=SHOW="${SHOW:-}" --env=REAL="${REAL:-}" "$HERE/bin/matebrowser-models-gui-test" "$@"; fi
 SYSMATE_DIR="${SYSMATE_DIR:-$HOME/sysmate}"
 PORT=8771
 T="$(mktemp -d "$HOME/.cache/mb-models-gui-XXXXXX")"
@@ -47,4 +48,4 @@ PIDS+=($!)
 for _ in $(seq 60); do curl -sf "http://127.0.0.1:$PORT/api/state" >/dev/null && break; sleep 0.5; done
 
 SETUP_HOME="$T" SYSMATE_TEST_URL="http://127.0.0.1:$PORT" REAL="${REAL:-}" \
-  "$HERE/node_modules/electron/dist/electron" --ozone-platform-hint=auto "$HERE/test/models.js"
+  "${TEST_RUN[@]}" "$HERE/node_modules/electron/dist/electron" "${TEST_DISPLAY[@]}" "$HERE/test/models.js"

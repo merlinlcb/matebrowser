@@ -1,6 +1,7 @@
 # Mate Browser: master plan
 
-Approved by Merlin on 2026-12-04. The work happens in **five separate chats, one per phase, in order**.
+Approved by Merlin on 2026-12-04. The work happens in **separate chats, one per phase, in order** (phases 1-5 were
+the original plan; 6 and 7 were added on 2026-12-04 when Merlin asked for extensions, public repos and Windows).
 Each chat starts by reading this file and `docs/STATUS.md`. It ends by updating `STATUS.md` (what was
 done, what's left, gotchas) so the next phase starts clean. Don't start a phase until the previous one
 is marked done in STATUS.md, and don't do work from a later phase early.
@@ -22,8 +23,11 @@ other apps. It installs alongside SysMate.
 | Relation to SysMate | Browser = new front end. SysMate (`~/sysmate`, Python/FastAPI) stays the brain: agent loop, tools, approvals, model lanes. Don't rewrite SysMate logic in JS. |
 | Audience | **Merlin's PC first, shareable later.** Never hard-code personal values: all per-user settings live in one config file (`~/.config/matebrowser/config.json`), with SysMate's config staying in `~/.config/sysmate/`. |
 | Model | All three: (1) set up/download on first run, (2) picker in the browser, (3) served to other apps (via mate-router). |
-| Not wanted | A browser extension. Remote debugging port. Voice/speech. |
-| Location | `~/matebrowser`, its own git repo. Backup rule: unbacked repos go to BOTH GitHub and Gitea (private). Ask Merlin before creating the remotes. No Claude attribution trailers on GitHub. |
+| Not wanted | mate *as* a browser extension (it's built in). Remote debugging port. Voice/speech. (Running other people's extensions *is* wanted: phase 6.) |
+| Location | `~/matebrowser`, its own git repo. Backup rule: repos go to BOTH GitHub and Gitea. Ask Merlin before creating remotes. No Claude attribution trailers on GitHub. |
+| Visibility | **Public** (changed 2026-12-04: Merlin will offer it to friends). Never commit secrets or personal values; scan history before any visibility change. |
+| Platforms | **Linux and Windows** (added 2026-12-04). New code must be OS-agnostic (path.join, no shell-outs without a per-OS branch). The Windows port itself is phase 7. |
+| Testing | Tests never show a window or take focus (Merlin games on this PC): launchers source `bin/test-display.sh` (headless `cage`). |
 
 ## Architecture
 
@@ -152,3 +156,37 @@ Scope:
 - Optional: import Chrome/Chromium bookmarks and cookies (Linux keyring "Safe Storage" decryption).
 - Notes for the later Flatpak (not built now).
 Done when: install on a fresh user account works, and a reinstall over an existing one keeps data.
+
+### Phase 6: Extensions (+ public repos)  *(added 2026-12-04)*
+Scope:
+- Chrome Web Store extensions: install from the store page's own button and by link/ID, auto-update,
+  enable/disable/remove, options pages, toolbar action buttons with popups and badges, extension
+  context-menu items, chrome.tabs/windows mapped onto Mate Browser tabs.
+- Firefox add-ons from addons.mozilla.org in a "compatibility mode" (hash-checked download,
+  webextension-polyfill, manifest conversion, clear notes on what won't work).
+- mate://extensions page; agent Spaces may never install anything.
+- SysMate GitHub/Gitea remotes created and pushed; all four repos made public after a history scan.
+Done when: real Chrome Web Store and AMO installs work and earlier suites still pass.
+
+### Phase 7: Windows support  *(planned, not started)*
+The browser is mostly portable already; SysMate is not. Inventory from the phase 6 audit:
+- **Browser**: control socket is a Unix socket under `$XDG_RUNTIME_DIR` (use a named pipe
+  `\\.\pipe\matebrowser-<user>` on Windows; token file ACL instead of chmod 600);
+  `sysmate.startService()` uses `systemctl --user`/`flatpak-spawn` (Windows: a Scheduled Task or a
+  per-user service via NSSM/WinSW, or just spawn SysMate as a child process); Chrome import reads
+  Linux profile paths and `secret-tool` (Windows: `%LOCALAPPDATA%\Google\Chrome\User Data`, key in
+  `Local State` decrypted with DPAPI, cookies v10 = AES-GCM); config dir `~/.config` → `app.getPath`;
+  electron-builder `nsis` target + icon .ico; `install.ps1` counterpart to `install.sh`;
+  default-browser registration via the installer.
+- **SysMate** (bigger job): `tools.py` system tools are Linux-specific (systemctl, journalctl,
+  rpm-ostree, flatpak, /proc, /sys, wl-copy/wl-paste, kscreen-doctor, sudo/pkexec in `runner.py`).
+  Plan: split tools by platform (`tools_linux.py` / `tools_windows.py` with PowerShell equivalents:
+  Get-Service, Get-WinEvent, winget, Get-CimInstance, Set-Clipboard), register only the current
+  platform's tools, keep the schema budget. `agent.py`/`model_setup.py` GPU/RAM probes need a
+  Windows path (nvidia-smi works; AMD via DXGI/`Get-CimInstance Win32_VideoController`; RAM via psutil).
+  Units → Windows equivalents. mail/calendar/docs/Paperclip/router/MCP are plain Python and should run as is.
+- **Ollama**: has a Windows build; `model_setup` must find it at `%LOCALAPPDATA%\Programs\Ollama`.
+- Tests: the Electron suites need a Windows runner (a VM or GitHub Actions `windows-latest`); SysMate
+  unit-level checks under `pytest` on both OSes.
+Done when: a fresh Windows 11 user can install with one script, chat with mate, browse with
+extensions, and the agent Spaces work; Linux suites still pass.

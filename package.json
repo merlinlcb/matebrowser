@@ -15,7 +15,11 @@
     "dist:appimage": "electron-builder --linux AppImage"
   },
   "dependencies": {
-    "@ghostery/adblocker-electron": "^2.20.3"
+    "@ghostery/adblocker-electron": "^2.20.3",
+    "adm-zip": "0.5.16",
+    "electron-chrome-extensions": "4.10.0",
+    "electron-chrome-web-store": "0.13.0",
+    "webextension-polyfill": "0.12.0"
   },
   "devDependencies": {
     "electron": "^45.6.1",

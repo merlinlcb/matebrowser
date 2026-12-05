@@ -8,7 +8,9 @@ Each phase chat updates this file before it ends.
 | 2. Agent browsing | **done** (pending Merlin's real-site check + Goose) | 2026-12-04 | agent 35/35, e2e 8/8 (live SysMate), clients 8/8, smoke 29/29; bench gpt-oss 30/30, Strata 18/20 |
 | 3. Setup GUI | **done** (pending Merlin's own Outlook sign-in) | 2026-12-04 | API 46/46, GUI 28/28 (REAL=1), `mate-setup test` passes for GUI-added accounts, CLI output identical to before, smoke 29/29 |
 | 4. Model install/pick/serve | **done** (pending Merlin's look at mate://models + a real other-machine client) | 2026-12-04 | API 57/57, GUI 27/27, REAL wizard 28/28 (real qwen3:4b download + self-test + mate answer), live router answered via gpt-oss:20b; phases 1-3 suites still pass |
-| 5. Packaging + install | **done** (pending SysMate remotes: repos must be created by Merlin) | 2026-12-04 | install test 40/40 (fresh user, reinstall keeps data, update, uninstall, purge), import 14/14, phases 1-4 suites pass; real reinstall over Merlin's setup kept all data |
+| 5. Packaging + install | **done** (SysMate remotes created in phase 6) | 2026-12-04 | install test 40/40 (fresh user, reinstall keeps data, update, uninstall, purge), import 14/14, phases 1-4 suites pass; real reinstall over Merlin's setup kept all data |
+| 6. Extensions + public repos | **done** (pending Merlin's own extensions on real sites) | 2026-12-04 | extensions 38/38, REAL=1 43/43 (Dark Reader from the Chrome Web Store, Stylus from AMO); smoke 29/29, agent 35/35, import 14/14; all four repos public |
+| 7. Windows support | not started (planned in PLAN.md) | | |
 
 ## Phase 1: what was built
 
@@ -341,7 +343,76 @@ Each phase chat updates this file before it ends.
 - Merlin: launch Mate Browser from the menu once to confirm the packaged build with the real profile;
   try mate://settings -> Import if you want Brave's cookies.
 
+## Phase 6: what was built
+
+- **Remotes**: `merlinlcb/sysmate` (GitHub) and `merlin/sysmate` (Gitea) created through their APIs
+  (token from git's credential helper, never printed) and pushed. Then, at Merlin's request, all four
+  repos (sysmate + matebrowser on both) were made **public**, after scanning the full history of both:
+  no secrets or tokens; what's visible is the commit email, the merlinlcb.com host names, and two LAN
+  IPs in a SysMate README example (10.10.10.249 ntfy, 10.0.0.5 homelab).
+- **Extensions** (`src/main/extensions.js`, deps `electron-chrome-extensions` 4.10.0 +
+  `electron-chrome-web-store` 0.13.0 (both MIT), `webextension-polyfill` 0.12.0 (MPL-2.0), `adm-zip`):
+  - Chrome Web Store: the store page's own *Add to Chrome* works (the library's preload, only on
+    chromewebstore.google.com; its IPC checks the origin), or paste a link/ID at mate://extensions.
+    Every install shows a prompt with plain-language permissions. Updates every 5 h and on focus
+    (toggle on the page). Files: `~/.config/matebrowser/Extensions/<id>/<version>/`.
+  - Firefox (addons.mozilla.org), *compatibility mode*: AMO API → .xpi → SHA-256 checked → unzipped
+    with a zip-slip check → manifest converted (`browser_specific_settings` dropped, `menus` →
+    `contextMenus`, Firefox-only permissions dropped with a note, MV3 `background.scripts` wrapped in a
+    service worker, MV3 background pages refused) → `mate-browser-polyfill.js` (webextension-polyfill +
+    `browser.menus` alias) added to backgrounds, content scripts and every extension page → generated
+    `key` so the ID survives updates. The prompt lists what won't work. Files:
+    `~/.config/matebrowser/Extensions-firefox/<guid>/`. Updates: *Check for updates* lists newer AMO
+    versions (reinstall by pasting the link again; it keeps the ID and data).
+  - Unpacked folders (*Load unpacked…*), kept by path in `config.json → extensions.unpacked`.
+  - Enable/disable (`extensions.disabled`, IDs, or paths for unpacked), remove (also clears its
+    storage), options page in a tab, toolbar buttons (icons via `crx://`, badges, popups, right-click
+    menu from the library), a puzzle button menu, extension items in the page context menu,
+    `chrome.tabs`/`windows` mapped to Mate Browser tabs (extension `popup` windows are real small windows).
+  - **`chrome.runtime.onInstalled` emulation** (`src/preload/extshim.js`): Electron never fires it,
+    and most extensions do their first-run setup there. Main records versions in
+    `extensions-state.json`; the shim (service workers and MV2 background pages only) captures the
+    listeners and fires `install`/`update` (+ previousVersion) unless Electron already did, and main
+    keeps the event until the extension confirms (new workers are restarted right after loading).
+  - Agent Spaces: an install started from a Space is refused without a prompt. Extensions' content
+    scripts do run in Spaces (same session; Electron can't scope them per window); the prompt says so.
+  - mate://extensions (Settings → Extensions, ☰ → Extensions), `pages:extensions` IPC only from that page.
+- **Tests never show a window now** (Merlin was gaming; a test window stole focus). All launchers
+  source `bin/test-display.sh`: Electron runs inside `cage` with `WLR_BACKENDS=headless` and the
+  desktop's `WAYLAND_DISPLAY`/`DISPLAY` removed. Chromium's own `--ozone-platform=headless` was tried
+  first, but a page `alert()` crashes Electron there (SIGTRAP), so it's only the fallback without cage.
+  `SHOW=1` runs visibly. New: `bin/matebrowser-extensions-test` (`REAL=1` adds the network installs).
+- **READMEs** of both repos rewritten for people landing on them (public now); SysMate's old README
+  (the engineering log) moved to `~/sysmate/docs/NOTES.md`, its ntfy LAN IP generalized.
+- Two bugs found by the agent suite and fixed: the extension library's `selectTab` callback switched to
+  every new background tab (it fires on its own when it thinks no tab is active), and its `removeTab`
+  callback, fired as pages are destroyed on quit, closed the last tab, which reopened a new one and
+  kept the app alive.
+- **Portability**: the new code uses only path.join/Electron APIs (no shell-outs). Phase 7 (Windows)
+  is planned in PLAN.md with the audit of Linux-only spots in both repos.
+
+## What's left / not done in phase 6
+
+- Merlin: try your own extensions (password manager, uBlock Origin Lite, …) at mate://extensions.
+- Extension popups are small child windows. On Wayland the compositor places them (KWin usually
+  centers them on the browser), not exactly under the toolbar button.
+- Not built: `chrome_url_overrides` (an extension's own new-tab page), `chrome.commands` keyboard
+  shortcuts, side panels, per-site extension access ("on click"), Firefox auto-update (manual), and
+  MV2 Chrome Web Store items (the store itself no longer offers them).
+- **License**: the repos are public but `package.json` says `UNLICENSED` and SysMate has no LICENSE,
+  so friends have no legal right to use them yet. Merlin to choose a license.
+
 ## Gotchas for later
+
+- `electron-chrome-extensions` registers its preloads on persist:main; the web store one only acts on
+  chromewebstore.google.com. Our extshim is also registered for every frame/worker but only acts
+  in extension background contexts.
+- Chromium refuses extension files starting with `_` (reserved) — hence `mate-browser-*.js` names.
+- In a service-worker preload there is no `location`; use `process.type === 'service-worker'`.
+  MV2 background pages have no context isolation, so `contextBridge` throws there.
+- `<browser-action-list>` from the library needs an unsandboxed preload; we draw our own buttons in
+  `chrome.js` over the same `crx-msg-remote` IPC (partition `persist:main`).
+- Electron 45 still loads MV2 extensions (with a deprecation warning).
 
 - The models API router check ("chat completion goes to the chosen default model") depends on the
   host's real free RAM/VRAM; with ~24 GB free and gpt-oss loaded on the CPU lane it answered "busy"
@@ -369,3 +440,4 @@ Each phase chat updates this file before it ends.
   mate://models + sidebar picker. SysMate backup: `~/sysmate.bak-pre-phase4-2026-12-04.tgz`.
 - 2026-12-04: phase 5 started: SysMate config audit (site.json) + SysMate git repo (local, no remotes yet). Stopped early; see "What's left in phase 5".
 - 2026-12-04: phase 5 finished: icon (logo v2), electron-builder dir build, install.sh (manifest, update, uninstall/purge, default browser, Ollama), Chrome/Chromium/Brave import, docs/FLATPAK.md. Installed over Merlin's setup; SysMate services restarted onto the audited code. SysMate remotes added but repos not created yet.
+- 2026-12-04: phase 6: SysMate remotes created + pushed; all four repos made public (history scanned first); browser extensions (Chrome Web Store, Firefox add-ons in compatibility mode, unpacked), onInstalled emulation, mate://extensions; tests moved into a headless cage; Windows planned as phase 7.

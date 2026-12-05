@@ -8,7 +8,7 @@ const INVOKE = new Set([
   'ui:init', 'layout:content', 'config:sidebar',
   'tab:new', 'tab:close', 'tab:activate', 'tab:move', 'tab:menu', 'tab:navigate', 'tab:open-url',
   'tab:back', 'tab:forward', 'tab:reload', 'tab:stop', 'tab:home', 'tab:focus', 'tab:zoom',
-  'tab:bookmark', 'tab:state', 'menu:main', 'open:internal',
+  'tab:bookmark', 'tab:state', 'menu:main', 'menu:extensions', 'open:internal',
   'find:start', 'find:stop',
   'omnibox:suggest', 'omnibox:show', 'omnibox:hide',
   'mate:state', 'mate:history', 'mate:model', 'mate:reset', 'mate:approve', 'mate:sudo-unlock',
@@ -24,6 +24,30 @@ const EVENTS = new Set([
   'mate:frame', 'mate:ask', 'mate:reconnect',
   'spaces:state', 'spaces:frame',
 ]);
+
+// Extension toolbar buttons: talk to electron-chrome-extensions' browserAction handlers for the
+// tab session (its <browser-action-list> element needs an unsandboxed preload, so we draw our own).
+const EXT_PARTITION = 'persist:main';
+const crx = (name, ...args) => ipcRenderer.invoke('crx-msg-remote', EXT_PARTITION, name, ...args);
+let extObserving = false;
+contextBridge.exposeInMainWorld('mbExt', {
+  partition: EXT_PARTITION,
+  getState: () => crx('browserAction.getState'),
+  activate(d) {
+    const r = d && d.anchorRect;
+    return crx('browserAction.activate', {
+      eventType: d.eventType === 'contextmenu' ? 'contextmenu' : 'click',
+      extensionId: String(d.extensionId), tabId: Number(d.tabId),
+      alignment: 'bottom left',
+      anchorRect: { x: +r.x || 0, y: +r.y || 0, width: +r.width || 0, height: +r.height || 0 },
+    });
+  },
+  onUpdate(fn) {
+    ipcRenderer.on('browserAction.update', () => fn());
+    ipcRenderer.on('ext:changed', () => fn());
+    if (!extObserving) { extObserving = true; crx('browserAction.addObserver').catch(() => {}); }
+  },
+});
 
 contextBridge.exposeInMainWorld('mb', {
   invoke(channel, ...args) {

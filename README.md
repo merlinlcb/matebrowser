@@ -1,158 +1,221 @@
+<div align="center">
+
+<img src="assets/icons/128x128.png" width="96" alt="Mate Browser icon">
+
 # Mate Browser
 
-A desktop browser (Electron) with SysMate's assistant **mate** in a sidebar. SysMate
-(`~/sysmate`) stays the brain; this is a front end for it. See `docs/PLAN.md` for the
-roadmap and `docs/STATUS.md` for progress.
+**A desktop browser with a local AI assistant built in.**
+It can browse for you in the background, signed in as you, while you keep using your own tabs.
+
+![platform](https://img.shields.io/badge/platform-Linux-informational)
+![windows](https://img.shields.io/badge/Windows-planned-lightgrey)
+![electron](https://img.shields.io/badge/Electron-45-47848F)
+![local](https://img.shields.io/badge/AI-runs%20locally-success)
+
+</div>
+
+---
+
+Mate Browser is the front end for **[SysMate](https://github.com/merlinlcb/sysmate)**, a local assistant
+called **mate** that runs on your own model (Ollama). mate lives in a sidebar. It can look after your
+PC, read and sort your mail, manage your calendar and reminders, write documents, and browse the web for you.
+Nothing goes to a cloud AI.
+
+## Highlights
+
+| | |
+|---|---|
+| 🧭 **A real everyday browser** | Tabs, history, bookmarks, downloads, find, zoom, session restore, and a built-in ad and tracker blocker. |
+| 💬 **mate in the sidebar** | Chat with mate about anything. **Share this page** sends it the page you're on (plus any selected text). |
+| 🕵️ **Agent Spaces** | Ask *"find X on site Y"* and mate does it in a hidden Space that uses your logins, never stealing focus. Click its badge to watch live. |
+| 🛡️ **Approval cards** | Anything that changes something waits for you: placing an order, sending a message, submitting a form. Banking and webmail sites are read-only to the agent unless you approve. Password fields are off-limits. |
+| 🧩 **Extensions** | Install from the **Chrome Web Store** with its own *Add to Chrome* button, or from **Firefox Add-ons** in compatibility mode. |
+| 🤖 **Your own model** | A first-run wizard checks your GPU/RAM, recommends a model, downloads it and tests it. Pick models per lane, and share mate with other apps as an OpenAI-compatible endpoint. |
+| ✉️ **Point-and-click setup** | Mail (IMAP, Gmail, Outlook sign-in), Nextcloud calendar and Paperclip, all set up from `mate://accounts`. |
+| 📥 **Bring your stuff** | Import bookmarks and cookies from Chrome, Chromium or Brave. |
 
 ## Install
 
-```
-./install.sh                    # SysMate (clone/pull, uv venv, user units) + the browser; run again to update
-./install.sh --default-browser  # ...and make it the default browser
-./install.sh --uninstall        # remove what it installed; data stays (--purge removes data too)
-./install.sh --help             # --sysmate-dir, --sysmate-repo, --app-from, --mcp, --with-ollama, --no-start...
-```
+> **Requirements:** Linux with systemd (developed on Bazzite / Fedora Atomic, KDE Plasma, Wayland),
+> `git`, Node.js 20+ (to build the browser), and a machine that can run a local model (a GPU with 8 GB+
+> VRAM is comfortable; CPU-only works with smaller models). **Windows support is planned.**
 
-It builds the app with electron-builder (`npm run dist` -> `dist/linux-unpacked`) and installs it in
-`~/.local/share/matebrowser/app`, with `~/.local/bin/matebrowser`, the menu entry and icons. Everything
-it creates is listed in `~/.local/share/matebrowser/install-manifest`; uninstall removes only those.
-User data (`~/.config/matebrowser`, `~/.config/sysmate`, `~/.ollama`) is never touched by an
-install or update. Hand-made units (no installer marker line), a SysMate tree with local changes or
-no git, and existing files in `~/.local/bin` are left alone. Flatpak notes: `docs/FLATPAK.md`.
-
-Import from Chrome/Chromium/Brave (bookmarks + cookies): mate://settings -> *Import from another browser*.
-
-## Run (dev)
-
-```
-npm install            # on the host (node from ~/.nvm)
-bin/matebrowser        # works from inside the VSCodium Flatpak too (re-execs on the host)
-bin/install-dev.sh     # dev only: points the app-menu entry at this checkout (install.sh takes it back)
-bin/matebrowser-smoke  # smoke test with a throwaway profile; CHAT=1 also runs a real SysMate turn
-bin/matebrowser-agent-test  # phase 2: Spaces over the control socket vs a local test shop (no SysMate needed)
-bin/matebrowser-e2e         # phase 2: real mate turns (live SysMate) browse + approve a purchase
-bin/matebrowser-clients     # phase 2: mate-browser CLI (Goose), MCP, and the mate CLI
-bin/matebrowser-setup-test  # phase 3: SysMate /api/setup/* (throwaway HOME, fake CalDAV, stub Microsoft)
-bin/matebrowser-accounts-test  # phase 3: drives mate://accounts vs a throwaway SysMate on :8770
-                               #   REAL=1 also adds a real mail account + calendar (throwaway HOME) and runs mate-setup test
-bin/matebrowser-models-test    # phase 4: /api/models/* + /api/serve/* + mate-router key auth (fake Ollama, stub systemctl)
-bin/matebrowser-models-gui-test  # phase 4: fresh profile -> first-run wizard -> mate://models, vs a throwaway SysMate on :8771
-                               #   REAL=1 uses a real empty CPU-only Ollama: downloads qwen3:4b, self-tests it, asks mate a question
-bin/matebrowser-import-test    # phase 5: Chrome/Chromium import through mate://settings (synthetic profile, v10/v11/v24 cookies)
-bin/matebrowser-install-test   # phase 5: install.sh as a fresh user (throwaway HOME, stub systemctl), reinstall keeps data,
-                               #   update, dirty tree, --with-ollama, --default-browser, uninstall, --purge (needs npm run dist)
+```bash
+git clone https://github.com/merlinlcb/matebrowser.git
+cd matebrowser
+./install.sh                    # installs SysMate + the browser; run it again any time to update
 ```
 
-`e2e` and `clients` bind the REAL control socket so the live SysMate can reach them: close
-Mate Browser first (they refuse to take a live socket and would fail). Both reset/use
-SysMate's shared session.
+Then open **Mate Browser** from your app menu. On first start it walks you through picking and
+downloading a model.
 
-The smoke test writes screenshots to `~/.cache/matebrowser-dev/`. `CHAT=1` sends two
-messages into SysMate's shared session (one asks to restart `mate-reminders.timer` and
-the test clicks **Reject**). Reset the session afterwards if you care about its history.
+<details>
+<summary><b>More install options</b></summary>
 
-## Files
+```bash
+./install.sh --default-browser  # also make it your default browser
+./install.sh --with-ollama      # also install Ollama if you don't have it
+./install.sh --mcp              # also run mate's MCP server (for Open WebUI etc.)
+./install.sh --uninstall        # remove what it installed; your data stays
+./install.sh --uninstall --purge   # ...and remove your settings too (never touches ~/.ollama)
+./install.sh --help             # --sysmate-dir, --sysmate-repo, --app-from, --no-start, ...
+```
+
+What the installer does: it clones (or updates) SysMate into `~/sysmate`, builds its Python env with
+`uv`, installs its systemd **user** services, builds the browser with electron-builder into
+`~/.local/share/matebrowser/app`, and adds `~/.local/bin/matebrowser`, a menu entry and icons.
+Everything it creates is listed in `~/.local/share/matebrowser/install-manifest`, and uninstall removes
+exactly those files. It never overwrites your data or anything you made by hand: hand-made units, a SysMate
+tree with local changes, and existing files in `~/.local/bin` are left alone.
+
+</details>
+
+## Using it
+
+| Where | What |
+|---|---|
+| **Ctrl+B** | Show / hide the mate sidebar (**Ctrl+Shift+K** jumps into it) |
+| Tab-strip badges | Agent Spaces at work: click to peek, right-click to close |
+| 🧩 toolbar button | Your extensions, the Chrome Web Store, Firefox add-ons |
+| `mate://settings` | Search engine, homepage, ad blocking, agent deny/allow lists, import |
+| `mate://models` | Models, lanes, downloads, and **Serve to other apps** |
+| `mate://accounts` | Mail, calendar, Paperclip |
+| `mate://extensions` | Add, turn off, remove extensions |
+
+### Extensions
+
+- **Chrome Web Store:** open the store, press **Add to Chrome**, confirm. They update automatically.
+- **Firefox Add-ons:** paste an `addons.mozilla.org` link at `mate://extensions`. Mate Browser is
+  Chromium-based, so the add-on is converted (Mozilla's `webextension-polyfill` is added and Firefox-only
+  bits are left out). Most work. Before installing, you'll see exactly what won't.
+- Every install shows what the extension will be able to do, in plain words.
+
+> Extensions share your session with your tabs and with mate's agent Spaces, so only add ones you trust.
+
+## How it fits together
+
+```
+Mate Browser (Electron)                         SysMate (Python, ~/sysmate)
+┌───────────────────────────────────┐           ┌───────────────────────────────┐
+│ Your tabs  │  mate sidebar (chat, │   HTTP    │ app.py :8760  chat + approvals│
+│            │  approvals, picker)  │ ────────► │ agent.py  routing, model lanes│
+│ Agent Spaces (hidden, same logins)│           │ tools.py  incl. browser_* tools│
+│ CDP per tab (no debug port)       │ ◄──────── │ mate-router :8762 (OpenAI API)│
+│ Extensions · settings · wizard    │  control  │ mcp_server  :8761 (MCP)       │
+└───────────────────────────────────┘  socket   └───────────────────────────────┘
+```
+
+SysMate is the brain: the agent loop, tools, approvals and model lanes. The browser is a front end for it.
+The `mate` terminal client, the MCP server (Open WebUI, Discord) and coding agents (Goose, Claude Code via
+the `mate-browser` CLI) all reach the same Spaces and the same approval rules.
+
+## Your files
 
 | Path | What |
 |---|---|
-| `~/.config/matebrowser/config.json` | All per-user settings (search engine, homepage, SysMate URL, sidebar, downloads dir, adblock). Created with defaults on first run. |
-| `~/.config/matebrowser/token` | Control-socket token (mode 600), created on first run. SysMate's `browsertool.py` reads it. |
-| `$XDG_RUNTIME_DIR/matebrowser.sock` | Control socket (mode 600) for agent Spaces. `MATEBROWSER_SOCK` overrides it (tests). |
-| `~/.cache/matebrowser/shots/` | Screenshots the agent takes in Spaces. |
-| `~/.config/matebrowser/` (Electron userData) | Profile: `history.json`, `bookmarks.json`, `downloads.json`, `session.json`, `adblock-engine.bin`, plus Chromium's cookies/cache (`Partitions/main`). |
+| `~/.config/matebrowser/config.json` | All browser settings (created on first run) |
+| `~/.config/matebrowser/` | Profile: history, bookmarks, downloads, session, cookies, extensions |
+| `~/.config/matebrowser/token` | Control-socket token (mode 600) |
+| `$XDG_RUNTIME_DIR/matebrowser.sock` | Control socket for agent Spaces (mode 600) |
+| `~/.cache/matebrowser/shots/` | Screenshots the agent takes in Spaces |
+| `~/.config/sysmate/` | SysMate's settings and secrets (mode 600, never sent to the model) |
 
-## Layout
+---
 
-```
-src/main/      main process
-  main.js        window, mate:// protocol, IPC, downloads, permissions, shortcuts, session restore
-  tabs.js        tab manager (one sandboxed WebContentsView per tab, partition persist:main)
-  sysmate.js     SysMate HTTP client (state, chat SSE, approve, model, sudo, start service)
-  menus.js       native context / tab / app menus
-  config.js      config file + search engines
-  store.js       JSON stores (history, bookmarks, downloads, session)
-  adblock.js     @ghostery/adblocker-electron, lists cached 3 days
-  spaces.js      agent Spaces: hidden offscreen windows in persist:main, peek frames, badges
-  cdp.js         webContents.debugger driver: AX snapshot with [ref]s, click/type/select/key/...
-  control.js     Unix control socket + token, approval tokens, step runner
-  risk.js        what needs approval (submit/buy/send/eval/deny-listed) and what is refused (passwords)
-src/preload/   chrome.js (browser UI), pages.js (all tabs; only exposes an API on mate:// pages), popup.js
-src/renderer/  browser UI: tab strip, toolbar, find bar, mate sidebar, address-bar popup
-src/pages/     mate://newtab, history, bookmarks, downloads, settings, accounts, models, welcome, error
-test/smoke.js  driven end-to-end test (phase 1)
-test/agent.js, e2e.js, clients.js   phase 2 tests (see Run)
-test/setup_api.py, accounts.js       phase 3 tests (see Run)
-test/models_api.py, models.js        phase 4 tests; fake_ollama.py + stub_systemctl.sh are their fakes
+## For developers
+
+<details>
+<summary><b>Run from a checkout</b></summary>
+
+```bash
+npm install
+bin/matebrowser        # works from inside a Flatpak IDE too (re-execs on the host)
+bin/install-dev.sh     # point the app-menu entry at this checkout (install.sh takes it back)
+npm run dist           # build dist/linux-unpacked (npm run dist:appimage for an AppImage)
 ```
 
-## Design notes
+</details>
 
-- All SysMate HTTP goes through the main process; the sidebar renderer has no network
-  access (CSP `connect-src 'none'`).
-- Every IPC handler checks its sender: the browser UI's webContents for `mate:*` / `tab:*`,
-  a `mate://` frame inside one of our tabs for `pages:*`. Web pages can't navigate or
-  `window.open` into `mate://`.
-- Things that must draw above the page (address-bar suggestions) use a separate overlay
-  view, and menus are native. Bars that push the page down (find bar) just change the
-  placeholder size, which the renderer reports to main through a ResizeObserver.
-- Shortcuts are handled in main via `before-input-event` on every webContents, so they
-  work whether the page, the toolbar or the sidebar has focus.
-- "Share this page" reads the selection in an isolated world (the page's scripts can't
-  see or tamper with it) and sends title, URL and selection as a marked context block
-  ahead of the message.
+<details>
+<summary><b>Tests</b></summary>
 
-## Agent browsing (phase 2)
+Every GUI test runs the real browser with a throwaway profile, **inside a private headless Wayland
+compositor** (`cage` with `WLR_BACKENDS=headless`, see `bin/test-display.sh`), so no window ever shows
+up or takes focus. Without `cage` they fall back to Chromium's headless mode. `SHOW=1` runs them visibly.
+Screenshots go to `~/.cache/matebrowser-dev/`.
 
-- A **Space** is a hidden `BrowserWindow` with `offscreen: true`, `focusable: false`, in the same
-  `persist:main` session as the tabs, so the agent is signed in wherever the user is. Offscreen
-  rendering keeps requestAnimationFrame, IntersectionObserver and screenshots working (a detached
-  `WebContentsView` paints nothing, and a view parked off-window on Wayland paints only sometimes).
-  The window is never shown, so it can't take focus. Permission prompts, JS dialogs and "leave
-  page?" are all auto-denied or dismissed, and links that open new windows stay in the Space.
-- **Peek**: clicking a badge in the tab strip streams the Space's paint frames (JPEG, ~5 fps) into
-  an `<img>` at the top of the sidebar. It's read-only by construction. *Open as tab* loads its URL
-  in a normal tab.
-- **CDP** via `webContents.debugger` (no port). The debugger is attached lazily after the first
-  load (`Page.enable` never answers on a window that hasn't loaded anything). Every command has a
-  timeout and retries once if a cross-site navigation swapped the renderer. Refs map to
-  `backendDOMNodeId` and stay stable until the page navigates. Clicks are real mouse events at the
-  element's centre. If something covers the element (a cookie banner), it falls back to a JS
-  `click()` and says so.
-- **Risk** is enforced in Electron, not just in SysMate. A risky step runs only with a one-time
-  token from `classify`. The token is bound to the exact call, the Space and the element (backend
-  node + host), and expires in 15 minutes. mate's agent gets one by showing the user an approval
-  card. MCP and the `mate-browser` CLI never get one, so they can only do the low-risk things.
+| Command | Covers |
+|---|---|
+| `bin/matebrowser-smoke` | Browser basics + sidebar. `CHAT=1` adds a real SysMate turn |
+| `bin/matebrowser-agent-test` | Spaces, CDP actions and approval tokens against a local test shop |
+| `bin/matebrowser-e2e` | Real mate turns: browse + approve a purchase (live SysMate) |
+| `bin/matebrowser-clients` | `mate-browser` CLI, MCP, `mate` CLI |
+| `bin/matebrowser-extensions-test` | Extensions: unpacked, Firefox MV2/MV3, toolbar, popups, menus. `REAL=1` installs real ones |
+| `bin/matebrowser-setup-test` | SysMate `/api/setup/*` (fake CalDAV, stub Microsoft) |
+| `bin/matebrowser-accounts-test` | `mate://accounts` against a throwaway SysMate. `REAL=1` uses real accounts |
+| `bin/matebrowser-models-test` | `/api/models/*`, `/api/serve/*`, router key auth (fake Ollama) |
+| `bin/matebrowser-models-gui-test` | First-run wizard + `mate://models`. `REAL=1` downloads a real model |
+| `bin/matebrowser-import-test` | Chrome/Chromium import (synthetic profile) |
+| `bin/matebrowser-install-test` | `install.sh` as a fresh user: reinstall, update, uninstall, purge (needs `npm run dist`) |
 
-## Accounts setup (phase 3)
+`e2e` and `clients` use the real control socket: close Mate Browser first. They also use SysMate's
+shared chat session.
 
-- `mate://accounts` (Settings → mate → *Mail, calendar and Paperclip*, or the ☰ menu): mail accounts
-  with the provider help text, Outlook device-code sign-in (code + link shown in the page, polled),
-  Nextcloud calendar (connect, then pick which calendars mate reads and where new events go),
-  Paperclip key, and *Test everything*.
-- It calls SysMate's `/api/setup/*` through main (`sysmate.setup()`), which refuses unless the
-  SysMate address is loopback, so secrets never leave the machine. Only the `mate://accounts`
-  frame may use the `pages:setup` IPC. Secret fields are cleared after sending and are never
-  sent back by SysMate.
+</details>
 
-## Model: install, pick, serve (phase 4)
+<details>
+<summary><b>Source layout</b></summary>
 
-- **First run**: until `setup.modelDone` is set in `config.json`, the browser asks SysMate at startup
-  whether mate can answer (`/api/models/status` → `ready`). If not (or SysMate is down), it opens
-  `mate://welcome`: SysMate up? → GPU/VRAM/RAM/disk + Ollama + Strata → a model recommended from
-  SysMate's benchmarks (catalog in `model_setup.py`) → download with a progress bar (Ollama
-  `/api/pull`, streamed) → a two-question tool-call self-test through mate's real request path →
-  saved as mate's default. An existing install whose SysMate already has a working model is marked
-  done silently. `MATEBROWSER_NO_WELCOME=1` skips the check.
-- **mate://models** (☰ menu, Settings, or *Manage models…* in the sidebar picker): GPU/RAM gauges and
-  what's loaded on each lane (refreshes every 5 s), the lane picker and each lane's default model,
-  installed models with *fits now / not now / too big* per lane and a Test button, the download
-  library, and *Serve to other apps*.
-- **Sidebar picker** labels lanes (`auto · gpt-oss:20b`, `… · CPU`, `Strata`), shows headroom in its
-  tooltip, and shows a "mate can't answer yet" bar with *Set up a model* when nothing is usable.
-- **Serve** = SysMate's mate-router (`:8762`, model `mate-auto`): on/off (systemctl enable/disable
-  --now), bind address (127.0.0.1 default, 0.0.0.0, or one of this PC's IPv4 addresses), port,
-  API key show/copy/rotate, base URL + curl/Python example, and *Test it*. Other machines always
-  need the key; this computer (incl. SSH tunnels) only with *also require it from apps on this
-  computer*.
-- Same rules as setup: `sysmate.models()` refuses a non-loopback SysMate, and only the
-  `mate://welcome` and `mate://models` frames may use the `pages:models` IPC.
+```
+src/main/        main process
+  main.js          window, mate:// protocol, IPC, downloads, permissions, shortcuts, session restore
+  tabs.js          one sandboxed WebContentsView per tab (partition persist:main)
+  sysmate.js       SysMate HTTP client
+  spaces.js        agent Spaces: hidden offscreen windows, peek frames, badges
+  cdp.js           webContents.debugger driver: AX snapshot with [ref]s, click/type/select/...
+  control.js       control socket + token, approval tokens, step runner
+  risk.js          what needs approval, what is refused
+  extensions.js    Chrome Web Store / Firefox / unpacked extensions
+  chromeimport.js  Chrome/Chromium/Brave bookmarks + cookies
+  menus.js, config.js, store.js, adblock.js
+src/preload/     chrome.js (browser UI), pages.js (mate:// pages only), popup.js, extshim.js
+src/renderer/    tab strip, toolbar, find bar, mate sidebar, address-bar popup
+src/pages/       mate://newtab, history, bookmarks, downloads, settings, accounts, models,
+                 welcome, extensions, error
+test/            the suites above, plus fakes (fake_ollama.py, stub_systemctl.sh)
+docs/            PLAN.md (roadmap), STATUS.md (what's built, gotchas), FLATPAK.md
+```
+
+</details>
+
+<details>
+<summary><b>Design notes</b></summary>
+
+- **Isolation everywhere.** `contextIsolation` and `sandbox` are on for every webContents, with no
+  `nodeIntegration` anywhere. Web pages get no API at all. `mate://` pages get only the IPC their page
+  needs, and every handler re-checks the sender.
+- **No network in the UI.** All SysMate traffic goes through the main process. The sidebar has CSP
+  `connect-src 'none'`. Setup and model endpoints refuse a non-loopback SysMate, so secrets stay on the machine.
+- **Spaces are offscreen windows** in the same session as your tabs, never shown, so they can't take
+  focus. Prompts, dialogs and "leave page?" are dismissed, and new windows stay in the Space.
+- **CDP without a port.** `webContents.debugger` is attached lazily after the first load. Refs map to
+  `backendDOMNodeId`. Clicks are real mouse events, with a JS fallback (reported) when something covers the target.
+- **Risk is enforced in the browser, not just in SysMate.** A risky step needs a one-time token bound
+  to the exact call, Space and element, valid for 15 minutes. Only mate's approval card can get one.
+  MCP and the CLI can't, so they're limited to low-risk actions.
+- **Extensions** use [`electron-chrome-extensions`](https://github.com/samuelmaddock/electron-browser-shell)
+  and `electron-chrome-web-store`. Mate Browser draws its own toolbar buttons (the browser UI stays
+  sandboxed) and emulates `chrome.runtime.onInstalled`, which Electron doesn't fire.
+
+More in [`docs/STATUS.md`](docs/STATUS.md).
+
+</details>
+
+## Roadmap
+
+Phases 1–6 are built: browser, agent Spaces, setup GUI, models, packaging, extensions.
+**Next: Windows support** (phase 7). See [`docs/PLAN.md`](docs/PLAN.md).
+
+## License
+
+Not chosen yet. Until a license is added, all rights are reserved by the author.

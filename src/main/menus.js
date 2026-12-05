@@ -74,6 +74,8 @@ function pageMenu(b, tab, p) {
     sep();
   }
 
+  const extItems = b.ext ? b.ext.contextItems(wc, p) : [];
+  if (extItems.length) { items.push(...extItems); sep(); }
   items.push({ label: 'Inspect', click: () => wc.inspectElement(p.x, p.y) });
   Menu.buildFromTemplate(items).popup({ window: b.win });
 }
@@ -134,10 +136,30 @@ function mainMenu(b, x, y) {
     { label: 'Settings', click: () => b.openInternal('settings') },
     { label: 'Mail, calendar and Paperclip', click: () => b.openInternal('accounts') },
     { label: 'Models and serving', click: () => b.openInternal('models') },
+    { label: 'Extensions', click: () => b.openInternal('extensions') },
     { label: 'Keyboard shortcuts', click: () => b.openInternal('settings', '#shortcuts') },
     { type: 'separator' },
     { label: 'Quit', accelerator: 'Ctrl+Q', click: () => b.quit() },
   ]).popup({ window: b.win, x: Math.round(x), y: Math.round(y) });
 }
 
-module.exports = { pageMenu, chromeMenu, tabMenu, mainMenu };
+/** The toolbar puzzle button: installed extensions + where to get more. */
+function extensionsMenu(b, x, y) {
+  const list = b.ext && b.ext.ready ? b.ext.list() : [];
+  const items = list.length
+    ? list.map((e) => ({
+      label: `${e.name}${e.enabled ? '' : ' (off)'}${e.source === 'firefox' ? '  · Firefox' : ''}`,
+      enabled: e.options,
+      click: () => b.ext.openOptions(e.key),
+    }))
+    : [{ label: b.ext && b.ext.ready ? 'No extensions yet' : 'Loading extensions…', enabled: false }];
+  Menu.buildFromTemplate([
+    ...items,
+    { type: 'separator' },
+    { label: 'Manage extensions', click: () => b.openInternal('extensions') },
+    { label: 'Chrome Web Store', click: () => b.tabs.create('https://chromewebstore.google.com/category/extensions') },
+    { label: 'Firefox add-ons…', click: () => b.openInternal('extensions', '#firefox') },
+  ]).popup({ window: b.win, x: Math.round(x), y: Math.round(y) });
+}
+
+module.exports = { pageMenu, chromeMenu, tabMenu, mainMenu, extensionsMenu };

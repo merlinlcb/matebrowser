@@ -250,3 +250,14 @@ body.fullscreen #resizer, body.fullscreen #sidebar { display: none; }
              aspect-ratio: 1280 / 900; max-height: 42vh; display: flex; align-items: flex-start; justify-content: center; }
 #peek-img { width: 100%; height: 100%; object-fit: contain; object-position: top; display: block; pointer-events: none; }
 #peek-foot { padding: 5px 10px 7px; font-size: 11.5px; color: var(--ink-faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* extension action buttons (toolbar) */
+#ext-actions { display: flex; gap: 2px; align-items: center; }
+#ext-actions:empty { display: none; }
+#ext-actions .ext { position: relative; width: 30px; height: 30px; border: 0; border-radius: 7px; padding: 0;
+  background: transparent center / 18px 18px no-repeat; cursor: pointer; }
+#ext-actions .ext:hover { background-color: var(--panel-3); }
+#ext-actions .ext.no-icon::after { content: attr(data-letter); position: absolute; inset: 7px; border-radius: 4px;
+  background: #5b6573; color: #fff; font-size: 11px; line-height: 16px; text-align: center; text-transform: uppercase; }
+#ext-actions .ext .badge { position: absolute; right: 1px; bottom: 1px; min-width: 14px; padding: 0 3px; border-radius: 4px;
+  font-size: 9.5px; line-height: 13px; color: #fff; text-align: center; pointer-events: none; }

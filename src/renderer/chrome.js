@@ -145,6 +145,67 @@ $('menu').onclick = () => {
   const r = $('menu').getBoundingClientRect();
   invoke('menu:main', r.right - 220, r.bottom + 2);
 };
+$('ext-btn').onclick = () => {
+  const r = $('ext-btn').getBoundingClientRect();
+  invoke('menu:extensions', r.right - 240, r.bottom + 2);
+};
+
+/* ------------------------------------------------------------------ *
+ * extension action buttons (popups open as small windows from main)
+ * ------------------------------------------------------------------ */
+const ext = window.mbExt;
+let extTimer = null;
+function renderExtActions() {
+  clearTimeout(extTimer);
+  extTimer = setTimeout(async () => {
+    let st;
+    try { st = await ext.getState(); } catch { return; }
+    const host = $('ext-actions');
+    const tabId = st.activeTabId == null ? -1 : st.activeTabId;
+    const keep = new Set();
+    for (const a of st.actions || []) {
+      keep.add(a.id);
+      let el = host.querySelector(`[data-id="${a.id}"]`);
+      if (!el) {
+        el = document.createElement('button');
+        el.className = 'ext';
+        el.dataset.id = a.id;
+        const fire = (eventType) => {
+          const r = el.getBoundingClientRect();
+          ext.activate({ eventType, extensionId: a.id, tabId: Number(el.dataset.tab),
+            anchorRect: { x: r.left, y: r.top, width: r.width, height: r.height } }).catch(() => {});
+        };
+        el.addEventListener('click', () => fire('click'));
+        el.addEventListener('contextmenu', (e) => { e.preventDefault(); fire('contextmenu'); });
+        host.appendChild(el);
+      }
+      const info = { ...(tabId > -1 && a.tabs ? a.tabs[tabId] : {}), ...a };
+      el.dataset.tab = String(tabId);
+      el.title = typeof info.title === 'string' ? info.title : '';
+      el.dataset.letter = (el.title || '?').charAt(0);
+      const q = new URLSearchParams({ tabId: String(tabId), partition: ext.partition });
+      if (info.iconModified) q.append('t', info.iconModified);
+      const url = `crx://extension-icon/${a.id}/32/2?${q}`;
+      if (el.dataset.icon !== url) {
+        el.dataset.icon = url;
+        const img = new Image();
+        img.onload = () => { el.classList.remove('no-icon'); el.style.backgroundImage = `url("${url}")`; };
+        img.onerror = () => { el.classList.add('no-icon'); el.style.backgroundImage = ''; };
+        img.src = url;
+      }
+      let badge = el.querySelector('.badge');
+      if (info.text) {
+        if (!badge) { badge = document.createElement('span'); badge.className = 'badge'; el.appendChild(badge); }
+        badge.textContent = info.text;
+        badge.style.backgroundColor = info.color || '#666';
+      } else if (badge) badge.remove();
+    }
+    for (const el of [...host.children]) if (!keep.has(el.dataset.id)) el.remove();
+  }, 60);
+}
+ext.onUpdate(renderExtActions);
+window.mb.on('ui:tab-activated', renderExtActions);
+
 $('tabstrip').addEventListener('dblclick', (e) => { if (e.target.id === 'tabstrip' || e.target.classList.contains('drag-space')) invoke('tab:new'); });
 
 window.mb.on('tabs:state', (s) => { snap = s; renderTabs(); renderToolbar(); });
@@ -332,5 +393,6 @@ window.mb.on('ui:toggle-sidebar', () => setSidebarOpen(!ui.sidebar.open));
   snap = await invoke('tab:state');
   renderTabs();
   renderToolbar();
+  renderExtActions();
   if (snap.active && snap.active.internal) address.focus();
 })();

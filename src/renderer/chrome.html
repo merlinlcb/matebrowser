@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https: http:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https: http: crx:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Mate Browser</title>
 <link rel="stylesheet" href="chrome.css">
 </head>
@@ -28,6 +28,8 @@
     <button id="zoom" class="badge hidden" title="Reset zoom (Ctrl+0)"></button>
     <button id="star" class="icon small" title="Bookmark this page (Ctrl+D)" data-icon="star"></button>
   </div>
+  <div id="ext-actions" title=""></div>
+  <button id="ext-btn" class="icon" title="Extensions" data-icon="puzzle"></button>
   <button id="downloads" class="icon hidden" title="Downloads (Ctrl+J)" data-icon="download"><span id="dl-ring"></span></button>
   <button id="mate-toggle" class="icon" title="mate sidebar (Ctrl+B)" data-icon="mate"></button>
   <button id="menu" class="icon" title="Menu" data-icon="menu"></button>

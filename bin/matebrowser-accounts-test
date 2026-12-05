@@ -4,7 +4,8 @@
 #   the page (into the throwaway HOME only) and then runs `mate-setup test` there.
 set -euo pipefail
 HERE="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
-if [ -f /.flatpak-info ]; then exec flatpak-spawn --host --env=REAL="${REAL:-}" "$HERE/bin/matebrowser-accounts-test" "$@"; fi
+. "$HERE/bin/test-display.sh"
+if [ -f /.flatpak-info ]; then exec flatpak-spawn --host --env=SHOW="${SHOW:-}" --env=REAL="${REAL:-}" "$HERE/bin/matebrowser-accounts-test" "$@"; fi
 SYSMATE_DIR="${SYSMATE_DIR:-$HOME/sysmate}"
 PORT=8770
 SETUP_HOME="$(mktemp -d "$HOME/.cache/mb-accounts-XXXXXX")"
@@ -15,7 +16,7 @@ trap 'kill $SRV 2>/dev/null || true; wait $SRV 2>/dev/null || true; rm -rf "$SET
 for _ in $(seq 60); do curl -sf "http://127.0.0.1:$PORT/api/setup/status" >/dev/null && break; sleep 0.5; done
 rc=0
 SETUP_HOME="$SETUP_HOME" SYSMATE_TEST_URL="http://127.0.0.1:$PORT" REAL="${REAL:-}" \
-  "$HERE/node_modules/electron/dist/electron" --ozone-platform-hint=auto "$HERE/test/accounts.js" || rc=$?
+  "${TEST_RUN[@]}" "$HERE/node_modules/electron/dist/electron" "${TEST_DISPLAY[@]}" "$HERE/test/accounts.js" || rc=$?
 if [ "${REAL:-}" = 1 ]; then
   echo "--- mate-setup test (accounts added through the GUI)"
   out="$(HOME="$SETUP_HOME" "$SYSMATE_DIR/.venv/bin/python" "$SYSMATE_DIR/mate_setup.py" test 2>&1 | grep -v '^bob-other:$' | sed '/^  test:   ! ConnectionRefused/d')"

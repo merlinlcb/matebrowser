@@ -26,7 +26,7 @@ function tabPrefs() {
 function resolveInput(raw) {
   const s = String(raw || '').trim();
   if (!s) return null;
-  if (!/\s/.test(s) && /^(https?|file|mate|view-source|about|data):/i.test(s)) return s;
+  if (!/\s/.test(s) && /^(https?|file|mate|view-source|about|data|chrome-extension):/i.test(s)) return s;
   if (/\s/.test(s)) return config.searchUrl(s);
   const hostish = /^(localhost|(\d{1,3}\.){3}\d{1,3}|([a-z0-9-]+\.)+[a-z][a-z0-9-]+)(:\d{1,5})?([/?#].*)?$/i;
   if (hostish.test(s)) {
@@ -189,8 +189,10 @@ class Tabs {
   }
 
   windowOpen(tab, { url, disposition }) {
-    const fromInternal = tab.wc.getURL().startsWith('mate:');
-    if (url !== '' && !/^(https?|about|data|blob):/i.test(url) && !(fromInternal && url.startsWith('mate:'))) {
+    const from = tab.wc.getURL();
+    const fromInternal = from.startsWith('mate:');
+    const extToSelf = from.startsWith('chrome-extension:') && url.startsWith('chrome-extension:');
+    if (url !== '' && !/^(https?|about|data|blob):/i.test(url) && !(fromInternal && url.startsWith('mate:')) && !extToSelf) {
       return { action: 'deny' };
     }
     if (disposition === 'new-window') {

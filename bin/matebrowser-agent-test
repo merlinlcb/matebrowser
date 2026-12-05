@@ -2,5 +2,6 @@
 # Run test/agent.js (phase 2: agent Spaces over the control socket) with a throwaway profile.
 set -euo pipefail
 HERE="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
-if [ -f /.flatpak-info ]; then exec flatpak-spawn --host "$HERE/bin/matebrowser-agent-test" "$@"; fi
-SMOKE_OUT="${1:-$HOME/.cache/matebrowser-dev}" exec "$HERE/node_modules/electron/dist/electron" --ozone-platform-hint=auto "$HERE/test/agent.js"
+. "$HERE/bin/test-display.sh"
+if [ -f /.flatpak-info ]; then exec flatpak-spawn --host --env=SHOW="${SHOW:-}" "$HERE/bin/matebrowser-agent-test" "$@"; fi
+SMOKE_OUT="${1:-$HOME/.cache/matebrowser-dev}" exec "${TEST_RUN[@]}" "$HERE/node_modules/electron/dist/electron" "${TEST_DISPLAY[@]}" "$HERE/test/agent.js"

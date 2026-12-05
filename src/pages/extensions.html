@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'">
+<title>Extensions</title>
+<link rel="stylesheet" href="pages.css">
+<style>
+  .ext-item { align-items: flex-start; padding: 12px; }
+  .ext-item .ico { width: 36px; height: 36px; flex: 0 0 36px; border-radius: 8px; }
+  .ext-item .d { color: var(--ink-dim); font-size: 12.5px; margin-top: 2px; }
+  .ext-item .perm { color: var(--ink-faint); font-size: 12px; margin-top: 4px; }
+  .ext-item .err { color: #ffb4ae; font-size: 12.5px; margin-top: 4px; }
+  .ext-item .note { color: var(--warn); font-size: 12px; margin-top: 4px; }
+  .ext-item .acts { opacity: 1; align-items: center; }
+  .ext-item.off .main, .ext-item.off .ico { opacity: .55; }
+  .tag { font-size: 11px; border: 1px solid var(--line); border-radius: 5px; padding: 0 5px; color: var(--ink-faint); margin-left: 6px; }
+  .tag.ff { color: #ffa45c; border-color: #6b4220; }
+  .add-row { display: flex; gap: 8px; align-items: center; }
+  .add-row input { flex: 1; min-width: 0; }
+  .card { border: 1px solid var(--line); border-radius: 10px; background: var(--panel); padding: 14px 16px; margin-bottom: 12px; }
+  .card h3 { margin: 0 0 4px; font-size: 14.5px; }
+  .card p { margin: 0 0 10px; color: var(--ink-dim); font-size: 13px; }
+  #msg { min-height: 20px; font-size: 13px; margin: 6px 0; }
+  #msg.bad { color: #ffb4ae; } #msg.good { color: var(--ok); }
+  .switch { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--ink-dim); cursor: pointer; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Extensions</h1>
+
+  <div class="card">
+    <h3>Chrome Web Store</h3>
+    <p>Open the store and press <b>Add to Chrome</b> on any extension, or paste its store link here.</p>
+    <div class="add-row">
+      <input id="cws-input" type="text" placeholder="https://chromewebstore.google.com/detail/…  or the 32-letter ID" spellcheck="false">
+      <button id="cws-add" class="primary">Add</button>
+      <button id="cws-open">Open the store</button>
+    </div>
+  </div>
+
+  <div class="card" id="firefox">
+    <h3>Firefox add-ons <span class="tag ff">compatibility mode</span></h3>
+    <p>Paste an addons.mozilla.org link. Mate Browser is Chromium-based, so the add-on is converted: most
+       work, some don't (Firefox-only features are left out, and you'll see what before it's added).</p>
+    <div class="add-row">
+      <input id="ff-input" type="text" placeholder="https://addons.mozilla.org/firefox/addon/…" spellcheck="false">
+      <button id="ff-add" class="primary">Add</button>
+      <button id="ff-open">Browse add-ons</button>
+    </div>
+  </div>
+
+  <div id="msg"></div>
+
+  <h2>Installed</h2>
+  <div class="list" id="out"><div class="empty">Loading…</div></div>
+
+  <div class="toolbar" style="margin-top:14px">
+    <button id="updates" class="small">Check for updates</button>
+    <label class="switch"><input id="auto" type="checkbox"> Update Chrome Web Store extensions automatically</label>
+    <span class="spacer" style="flex:1"></span>
+    <button id="unpacked" class="small ghost">Load unpacked…</button>
+  </div>
+  <p style="color:var(--ink-faint);font-size:12.5px">Extensions share your session with your tabs and with mate's agent Spaces,
+    so they see the same sites you're signed in to. Only add ones you trust.</p>
+</div>
+<script src="common.js"></script>
+<script src="extensions.js"></script>
+</body>
+</html>

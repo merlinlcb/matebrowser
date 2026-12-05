@@ -10,7 +10,7 @@ if (location.protocol === 'mate:') {
     'pages:bookmarks', 'pages:bookmark-add', 'pages:bookmark-update', 'pages:bookmark-remove',
     'pages:downloads', 'pages:download-action', 'pages:downloads-clear',
     'pages:config', 'pages:config-set', 'pages:pick-dir', 'pages:search', 'pages:clear-data', 'pages:setup',
-    'pages:models', 'pages:import',
+    'pages:models', 'pages:import', 'pages:extensions',
   ]);
   contextBridge.exposeInMainWorld('matePages', {
     invoke(channel, ...args) {
