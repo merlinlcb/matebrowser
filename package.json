@@ -1,11 +1,11 @@
 {
   "name": "matebrowser",
   "productName": "Mate Browser",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "Desktop browser with SysMate's assistant mate built in",
   "main": "src/main/main.js",
   "private": true,
-  "license": "UNLICENSED",
+  "license": "MIT",
   "author": "Merlin",
   "type": "commonjs",
   "scripts": {
@@ -52,11 +52,18 @@
           "Name": "Mate Browser",
           "StartupWMClass": "matebrowser"
         }
-      }
+      },
+      "artifactName": "matebrowser-linux-${arch}.${ext}"
     },
     "electronLanguages": [
       "en-US"
     ],
-    "publish": null
+    "publish": null,
+    "extraFiles": [
+      {
+        "from": "LICENSE",
+        "to": "LICENSE"
+      }
+    ]
   }
 }

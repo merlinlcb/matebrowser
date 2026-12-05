@@ -1,0 +1,61 @@
+# Builds Mate Browser for Linux and publishes a GitHub release when a version tag is pushed:
+#   git tag v0.6.0 && git push origin v0.6.0
+# Assets have fixed names, so .../releases/latest/download/<name> always works (install.sh --release).
+name: release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  linux:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Tag matches package.json
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          want="v$(node -p 'require("./package.json").version')"
+          [ "$GITHUB_REF_NAME" = "$want" ] || { echo "tag $GITHUB_REF_NAME != package.json $want"; exit 1; }
+
+      - run: npm ci --no-audit --no-fund
+
+      - name: Syntax check
+        run: npm run -s check
+
+      - name: Build (tar.gz + AppImage)
+        run: npx electron-builder --linux tar.gz AppImage --x64 --publish never
+
+      - name: Checksums
+        working-directory: dist
+        run: |
+          ls -la
+          sha256sum matebrowser-linux-* > SHA256SUMS
+          cat SHA256SUMS
+
+      - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/matebrowser-linux-* dist/SHA256SUMS \
+            --title "Mate Browser $GITHUB_REF_NAME" --generate-notes
+
+      - name: Keep the build (manual runs)
+        if: ${{ !startsWith(github.ref, 'refs/tags/') }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: matebrowser-linux
+          path: |
+            dist/matebrowser-linux-*
+            dist/SHA256SUMS

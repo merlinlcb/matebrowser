@@ -11,6 +11,7 @@ It can browse for you in the background, signed in as you, while you keep using 
 ![windows](https://img.shields.io/badge/Windows-planned-lightgrey)
 ![electron](https://img.shields.io/badge/Electron-45-47848F)
 ![local](https://img.shields.io/badge/AI-runs%20locally-success)
+![license](https://img.shields.io/badge/license-MIT-blue)
 
 </div>
 
@@ -36,15 +37,19 @@ Nothing goes to a cloud AI.
 
 ## Install
 
-> **Requirements:** Linux with systemd (developed on Bazzite / Fedora Atomic, KDE Plasma, Wayland),
-> `git`, Node.js 20+ (to build the browser), and a machine that can run a local model (a GPU with 8 GB+
-> VRAM is comfortable; CPU-only works with smaller models). **Windows support is planned.**
+> **Requirements:** 64-bit Linux with systemd (developed on Bazzite / Fedora Atomic, KDE Plasma,
+> Wayland), `git` and `curl`, and a machine that can run a local model (a GPU with 8 GB+ VRAM is
+> comfortable; CPU-only works with smaller models). **Windows support is planned.**
 
 ```bash
 git clone https://github.com/merlinlcb/matebrowser.git
 cd matebrowser
 ./install.sh                    # installs SysMate + the browser; run it again any time to update
 ```
+
+The installer downloads the ready-made browser from the
+[latest release](https://github.com/merlinlcb/matebrowser/releases/latest) and checks its checksum.
+If Node.js is installed, it builds the browser from your checkout instead (`--release` forces the download).
 
 Then open **Mate Browser** from your app menu. On first start it walks you through picking and
 downloading a model.
@@ -53,6 +58,8 @@ downloading a model.
 <summary><b>More install options</b></summary>
 
 ```bash
+./install.sh --release          # use the prebuilt release even if Node.js is installed
+./install.sh --release v0.6.0   # a specific release
 ./install.sh --default-browser  # also make it your default browser
 ./install.sh --with-ollama      # also install Ollama if you don't have it
 ./install.sh --mcp              # also run mate's MCP server (for Open WebUI etc.)
@@ -62,7 +69,7 @@ downloading a model.
 ```
 
 What the installer does: it clones (or updates) SysMate into `~/sysmate`, builds its Python env with
-`uv`, installs its systemd **user** services, builds the browser with electron-builder into
+`uv`, installs its systemd **user** services, downloads (or builds) the browser into
 `~/.local/share/matebrowser/app`, and adds `~/.local/bin/matebrowser`, a menu entry and icons.
 Everything it creates is listed in `~/.local/share/matebrowser/install-manifest`, and uninstall removes
 exactly those files. It never overwrites your data or anything you made by hand: hand-made units, a SysMate
@@ -133,6 +140,10 @@ bin/matebrowser        # works from inside a Flatpak IDE too (re-execs on the ho
 bin/install-dev.sh     # point the app-menu entry at this checkout (install.sh takes it back)
 npm run dist           # build dist/linux-unpacked (npm run dist:appimage for an AppImage)
 ```
+
+**Releases** are built by GitHub Actions (`.github/workflows/release.yml`) when a tag matching
+`package.json`'s version is pushed: bump the version, commit, then `git tag v0.7.0 && git push origin v0.7.0`.
+Assets: `matebrowser-linux-x64.tar.gz`, `matebrowser-linux-x86_64.AppImage`, `SHA256SUMS`.
 
 </details>
 
@@ -218,4 +229,4 @@ Phases 1–6 are built: browser, agent Spaces, setup GUI, models, packaging, ext
 
 ## License
 
-Not chosen yet. Until a license is added, all rights are reserved by the author.
+[MIT](LICENSE). Use it, change it, share it.

@@ -10,6 +10,9 @@
 #   --sysmate-repo URL    where to clone it from if DIR doesn't exist
 #                         (default $SYSMATE_REPO or https://github.com/merlinlcb/sysmate.git)
 #   --no-sysmate          browser only          --no-browser   SysMate only
+#   --release [TAG]       download the prebuilt browser from GitHub releases (default: latest;
+#                         checksum-verified) instead of building it. Used automatically when
+#                         Node.js isn't installed.
 #   --app-from DIR        install this prebuilt app dir (electron-builder linux-unpacked)
 #                         instead of building it from this checkout
 #   --mcp                 also enable mate-mcp (mate's tools over MCP on 127.0.0.1:8761)
@@ -31,7 +34,8 @@ if [ -f /.flatpak-info ]; then exec flatpak-spawn --host "$HERE/install.sh" "$@"
 # ------------------------------------------------------------------ options
 SYSMATE_DIR="$HOME/sysmate"
 SYSMATE_REPO="${SYSMATE_REPO:-https://github.com/merlinlcb/sysmate.git}"
-DO_SYSMATE=1 DO_BROWSER=1 APP_FROM="" MCP=0 WITH_OLLAMA=0 DEFAULT_BROWSER=0 START=1
+RELEASE_REPO="${MATEBROWSER_RELEASE_REPO:-merlinlcb/matebrowser}"
+DO_SYSMATE=1 DO_BROWSER=1 APP_FROM="" RELEASE="" MCP=0 WITH_OLLAMA=0 DEFAULT_BROWSER=0 START=1
 UNINSTALL=0 PURGE=0
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -40,13 +44,14 @@ while [ $# -gt 0 ]; do
     --no-sysmate) DO_SYSMATE=0 ;;
     --no-browser) DO_BROWSER=0 ;;
     --app-from) APP_FROM="$(realpath "$2")"; shift ;;
+    --release) if [ $# -gt 1 ] && [[ "$2" == v* ]]; then RELEASE="$2"; shift; else RELEASE=latest; fi ;;
     --mcp) MCP=1 ;;
     --with-ollama) WITH_OLLAMA=1 ;;
     --default-browser) DEFAULT_BROWSER=1 ;;
     --no-start) START=0 ;;
     --uninstall) UNINSTALL=1 ;;
     --purge) PURGE=1 ;;
-    -h|--help) sed -n '2,27p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,30p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "unknown option: $1 (see --help)" >&2; exit 2 ;;
   esac
   shift
@@ -281,15 +286,42 @@ EOF
 }
 
 # ------------------------------------------------------------------ browser
+RELEASE_TMP=""
+# Download + verify a release build into $RELEASE_TMP (unpacked: $RELEASE_TMP/matebrowser-linux-x64).
+fetch_release() {
+  local tag="$1" base name="matebrowser-linux-x64.tar.gz"
+  [ "$(uname -m)" = x86_64 ] || die "no prebuilt Mate Browser for $(uname -m): install Node.js and run this again to build it"
+  command -v curl >/dev/null || die "curl is needed to download the release"
+  if [ "$tag" = latest ]; then base="https://github.com/$RELEASE_REPO/releases/latest/download"
+  else base="https://github.com/$RELEASE_REPO/releases/download/$tag"; fi
+  mkdir -p "$STATE"
+  rm -rf "$STATE"/.release.*            # leftovers from an interrupted run
+  RELEASE_TMP="$(mktemp -d "$STATE/.release.XXXXXX")"
+  note "downloading Mate Browser ($tag) from github.com/$RELEASE_REPO"
+  curl -fsSL --retry 3 -o "$RELEASE_TMP/$name" "$base/$name" || die "download failed: $base/$name"
+  curl -fsSL --retry 3 -o "$RELEASE_TMP/SHA256SUMS" "$base/SHA256SUMS" || die "download failed: $base/SHA256SUMS"
+  (cd "$RELEASE_TMP" && grep " $name\$" SHA256SUMS | sha256sum -c --quiet -) >/dev/null 2>&1 \
+    || die "the download doesn't match its published checksum"
+  tar xzf "$RELEASE_TMP/$name" -C "$RELEASE_TMP" || die "could not unpack $name"
+}
+
 install_browser() {
   say "Mate Browser"
   local src="$APP_FROM"
-  if [ -z "$src" ]; then
+  if [ -z "$src" ] && [ -z "$RELEASE" ]; then
     if ! command -v npm >/dev/null; then
       NODE_BIN="$(ls -d "$HOME"/.nvm/versions/node/*/bin 2>/dev/null | sort -V | tail -1 || true)"
       [ -n "$NODE_BIN" ] && export PATH="$NODE_BIN:$PATH"
     fi
-    command -v npm >/dev/null || die "Node.js/npm is needed to build the browser (or pass --app-from DIR)"
+    if ! command -v npm >/dev/null; then
+      note "Node.js isn't installed: using the prebuilt release instead of building"
+      RELEASE=latest
+    fi
+  fi
+  if [ -z "$src" ] && [ -n "$RELEASE" ]; then
+    fetch_release "$RELEASE"
+    src="$RELEASE_TMP/matebrowser-linux-x64"
+  elif [ -z "$src" ]; then
     note "building (npm + electron-builder)"
     (cd "$HERE" && { [ -d node_modules/electron-builder ] || npm ci --no-audit --no-fund >/dev/null; } \
       && npx --no-install electron-builder --linux dir >/dev/null) || die "build failed (run: npm run dist)"
@@ -309,6 +341,7 @@ install_browser() {
     rm -rf "$APP.old"
     note "app installed in $APP ($(du -sh "$APP" | cut -f1))"
   fi
+  [ -n "$RELEASE_TMP" ] && rm -rf "$RELEASE_TMP"
 
   local tmp; tmp="$(mktemp)"
   cat > "$tmp" <<EOF
