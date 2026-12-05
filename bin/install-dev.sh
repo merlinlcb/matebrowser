@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Install a .desktop entry + icon that point at this checkout (dev use; phase 5 does the real install).
+# Dev only: point the app-menu entry at this checkout. ./install.sh replaces it with the installed app.
 set -euo pipefail
 HERE="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
 DATA="${XDG_DATA_HOME:-$HOME/.local/share}"

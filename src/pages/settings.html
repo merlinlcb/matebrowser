@@ -80,6 +80,28 @@
     </div>
   </div>
 
+  <h2 id="import">Import from another browser</h2>
+  <div class="list">
+    <div class="field">
+      <label for="imp-profile">From</label>
+      <div><select id="imp-profile"></select></div>
+      <div class="hint">Chrome, Chromium or Brave on this computer (normal or Flatpak installs).</div>
+    </div>
+    <div class="field">
+      <label>What</label>
+      <div style="display:flex;gap:16px;flex-wrap:wrap">
+        <label><input type="checkbox" id="imp-bookmarks" checked> Bookmarks</label>
+        <label><input type="checkbox" id="imp-cookies"> Cookies (stay signed in to sites)</label>
+      </div>
+      <div class="hint">Cookies are decrypted with that browser's key from your keyring and go only into this browser.
+        Close the other browser first for the freshest data.</div>
+    </div>
+    <div class="field">
+      <label></label>
+      <div><button id="imp-run" class="small">Import</button> <span id="imp-msg"></span></div>
+    </div>
+  </div>
+
   <h2>Privacy</h2>
   <div class="list">
     <div class="field">

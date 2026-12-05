@@ -1,7 +1,7 @@
 {
   "name": "matebrowser",
   "productName": "Mate Browser",
-  "version": "0.1.0",
+  "version": "0.5.0",
   "description": "Desktop browser with SysMate's assistant mate built in",
   "main": "src/main/main.js",
   "private": true,
@@ -10,12 +10,49 @@
   "type": "commonjs",
   "scripts": {
     "start": "bin/matebrowser",
-    "check": "for f in src/*/*.js; do node --check \"$f\" || exit 1; done"
+    "check": "for f in src/*/*.js; do node --check \"$f\" || exit 1; done",
+    "dist": "electron-builder --linux dir",
+    "dist:appimage": "electron-builder --linux AppImage"
   },
   "dependencies": {
     "@ghostery/adblocker-electron": "^2.20.3"
   },
   "devDependencies": {
-    "electron": "^45.6.1"
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.0"
+  },
+  "homepage": "https://github.com/merlinlcb/matebrowser",
+  "build": {
+    "appId": "com.merlinlcb.matebrowser",
+    "productName": "Mate Browser",
+    "executableName": "matebrowser",
+    "directories": {
+      "output": "dist",
+      "buildResources": "assets"
+    },
+    "files": [
+      "src/**/*",
+      "package.json",
+      "!**/*.map"
+    ],
+    "asar": true,
+    "linux": {
+      "target": [
+        "dir"
+      ],
+      "icon": "assets/icons",
+      "category": "Network",
+      "executableName": "matebrowser",
+      "desktop": {
+        "entry": {
+          "Name": "Mate Browser",
+          "StartupWMClass": "matebrowser"
+        }
+      }
+    },
+    "electronLanguages": [
+      "en-US"
+    ],
+    "publish": null
   }
 }

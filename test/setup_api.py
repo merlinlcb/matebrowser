@@ -18,7 +18,7 @@ from pathlib import Path
 
 TMP = tempfile.mkdtemp(prefix="mb-setup-", dir=os.path.expanduser("~/.cache"))
 os.environ["HOME"] = TMP          # mate_setup/mailtool/caltool resolve ~ at import
-SYSMATE = Path(os.environ.get("SYSMATE_DIR", "/var/home/merlin/sysmate"))
+SYSMATE = Path(os.environ.get("SYSMATE_DIR", str(Path.home() / "sysmate")))
 sys.path.insert(0, str(SYSMATE))
 os.chdir(SYSMATE)
 

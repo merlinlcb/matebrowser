@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# Run test/install_test.sh (phase 5: install.sh as a fresh user, reinstall, update, uninstall).
+set -euo pipefail
+HERE="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
+if [ -f /.flatpak-info ]; then exec flatpak-spawn --host "$HERE/bin/matebrowser-install-test" "$@"; fi
+exec bash "$HERE/test/install_test.sh" "$@"

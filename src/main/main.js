@@ -567,6 +567,27 @@ function setupPagesIpc() {
     if (r.ok && (act === 'prefs' || act === 'test' || act === 'start')) b.send('mate:reconnect');
     return r;
   });
+  // import from Chrome/Chromium/Brave: only mate://settings may call it
+  pagesHandle('pages:import', async (e, action, payload) => {
+    if (new URL(e.senderFrame.url).hostname !== 'settings') throw new Error('not allowed');
+    const chromeimport = require('./chromeimport');
+    let extra = [];
+    try { extra = JSON.parse(process.env.MATEBROWSER_IMPORT_ROOTS || '[]'); } catch { /* ignore */ }
+    const list = chromeimport.profiles(extra);
+    if (action === 'list') return list.map(({ dir, ...p }) => p);
+    if (action !== 'run') throw new Error('unknown action');
+    const p = payload || {};
+    const profile = list.find((x) => x.id === p.id);
+    if (!profile) return { ok: false, error: 'That profile is gone.' };
+    try {
+      const r = await chromeimport.run({ ses: b.ses, bookmarksStore: b.stores.bookmarks, profile,
+        what: { bookmarks: !!p.bookmarks, cookies: !!p.cookies } });
+      if (r.bookmarks) { b.tabs.changed(); b.notifyPages('bookmarks'); }
+      return { ok: true, ...r };
+    } catch (err) {
+      return { ok: false, error: err.message };
+    }
+  });
   pagesHandle('pages:pick-dir', async () => {
     const r = await dialog.showOpenDialog(b.win, { properties: ['openDirectory', 'createDirectory'] });
     return r.canceled ? '' : r.filePaths[0];

@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# Run test/chromeimport.js (phase 5: Chrome/Chromium/Brave import) with a throwaway profile.
+set -euo pipefail
+HERE="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
+if [ -f /.flatpak-info ]; then exec flatpak-spawn --host "$HERE/bin/matebrowser-import-test" "$@"; fi
+SMOKE_OUT="${1:-$HOME/.cache/matebrowser-dev}" exec "$HERE/node_modules/electron/dist/electron" --ozone-platform-hint=auto "$HERE/test/chromeimport.js"

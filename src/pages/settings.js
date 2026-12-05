@@ -50,5 +50,31 @@ $('max-spaces').onchange = (e) => set({ agent: { maxSpaces: Number(e.target.valu
 $('clear-cache').onclick = () => api.invoke('pages:clear-data', 'cache');
 $('clear-cookies').onclick = () => api.invoke('pages:clear-data', 'cookies');
 
+async function loadImport() {
+  const list = await api.invoke('pages:import', 'list');
+  const sel = $('imp-profile');
+  sel.innerHTML = list.length
+    ? list.map((p) => `<option value="${esc(p.id)}">${esc(p.browser)}: ${esc(p.profile)}${p.cookies ? '' : ' (no cookies)'}${p.bookmarks ? '' : ' (no bookmarks)'}</option>`).join('')
+    : '<option value="">No Chrome, Chromium or Brave profile found</option>';
+  $('imp-run').disabled = !list.length;
+}
+$('imp-run').onclick = async () => {
+  const what = { id: $('imp-profile').value, bookmarks: $('imp-bookmarks').checked, cookies: $('imp-cookies').checked };
+  if (!what.bookmarks && !what.cookies) return;
+  $('imp-run').disabled = true;
+  $('imp-msg').textContent = 'Importing…';
+  const r = await api.invoke('pages:import', 'run', what);
+  $('imp-run').disabled = false;
+  if (!r.ok) { $('imp-msg').textContent = 'Import failed: ' + r.error; return; }
+  const parts = [];
+  if (what.bookmarks) parts.push(`${r.bookmarks} bookmark(s)` + (r.bookmarksSkipped ? ` (${r.bookmarksSkipped} already here)` : ''));
+  if (what.cookies) {
+    parts.push(`${r.cookies} cookie(s)`);
+    if (r.cookiesFailed) parts.push(`${r.cookiesFailed} couldn't be decrypted` + (r.keyring ? '' : ' (the keyring had no password for that browser, or it is locked)'));
+  }
+  $('imp-msg').textContent = 'Imported ' + parts.join(', ') + '.';
+};
+
 load();
+loadImport();
 if (location.hash) setTimeout(() => document.querySelector(location.hash)?.scrollIntoView(), 50);

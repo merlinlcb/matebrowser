@@ -4,12 +4,30 @@ A desktop browser (Electron) with SysMate's assistant **mate** in a sidebar. Sys
 (`~/sysmate`) stays the brain; this is a front end for it. See `docs/PLAN.md` for the
 roadmap and `docs/STATUS.md` for progress.
 
+## Install
+
+```
+./install.sh                    # SysMate (clone/pull, uv venv, user units) + the browser; run again to update
+./install.sh --default-browser  # ...and make it the default browser
+./install.sh --uninstall        # remove what it installed; data stays (--purge removes data too)
+./install.sh --help             # --sysmate-dir, --sysmate-repo, --app-from, --mcp, --with-ollama, --no-start...
+```
+
+It builds the app with electron-builder (`npm run dist` -> `dist/linux-unpacked`) and installs it in
+`~/.local/share/matebrowser/app`, with `~/.local/bin/matebrowser`, the menu entry and icons. Everything
+it creates is listed in `~/.local/share/matebrowser/install-manifest`; uninstall removes only those.
+User data (`~/.config/matebrowser`, `~/.config/sysmate`, `~/.ollama`) is never touched by an
+install or update. Hand-made units (no installer marker line), a SysMate tree with local changes or
+no git, and existing files in `~/.local/bin` are left alone. Flatpak notes: `docs/FLATPAK.md`.
+
+Import from Chrome/Chromium/Brave (bookmarks + cookies): mate://settings -> *Import from another browser*.
+
 ## Run (dev)
 
 ```
 npm install            # on the host (node from ~/.nvm)
 bin/matebrowser        # works from inside the VSCodium Flatpak too (re-execs on the host)
-bin/install-dev.sh     # adds "Mate Browser" to the app menu, pointing at this checkout
+bin/install-dev.sh     # dev only: points the app-menu entry at this checkout (install.sh takes it back)
 bin/matebrowser-smoke  # smoke test with a throwaway profile; CHAT=1 also runs a real SysMate turn
 bin/matebrowser-agent-test  # phase 2: Spaces over the control socket vs a local test shop (no SysMate needed)
 bin/matebrowser-e2e         # phase 2: real mate turns (live SysMate) browse + approve a purchase
@@ -20,6 +38,9 @@ bin/matebrowser-accounts-test  # phase 3: drives mate://accounts vs a throwaway 
 bin/matebrowser-models-test    # phase 4: /api/models/* + /api/serve/* + mate-router key auth (fake Ollama, stub systemctl)
 bin/matebrowser-models-gui-test  # phase 4: fresh profile -> first-run wizard -> mate://models, vs a throwaway SysMate on :8771
                                #   REAL=1 uses a real empty CPU-only Ollama: downloads qwen3:4b, self-tests it, asks mate a question
+bin/matebrowser-import-test    # phase 5: Chrome/Chromium import through mate://settings (synthetic profile, v10/v11/v24 cookies)
+bin/matebrowser-install-test   # phase 5: install.sh as a fresh user (throwaway HOME, stub systemctl), reinstall keeps data,
+                               #   update, dirty tree, --with-ollama, --default-browser, uninstall, --purge (needs npm run dist)
 ```
 
 `e2e` and `clients` bind the REAL control socket so the live SysMate can reach them: close

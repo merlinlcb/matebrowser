@@ -1,6 +1,17 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
-  <rect x="8" y="8" width="240" height="240" rx="56" fill="#0e1116"/>
-  <circle cx="128" cy="128" r="84" fill="none" stroke="#4f9cf9" stroke-width="14"/>
-  <path d="M44 128h168M128 44c30 24 30 144 0 168M128 44c-30 24-30 144 0 168" fill="none" stroke="#4f9cf9" stroke-width="8" opacity=".55"/>
-  <path d="M150 150h70v46h-22l-20 18v-18h-28z" fill="#3fb950" stroke="#0e1116" stroke-width="8" stroke-linejoin="round"/>
+  <!-- Mate Browser: Merlin logo v2 mark (maze M + gem, from merlin-logo/out/favicon.svg) on a dark tile,
+       with a faint globe ring for "browser". -->
+  <rect x="8" y="8" width="240" height="240" rx="56" fill="#0f1714"/>
+  <circle cx="128" cy="132" r="100" fill="none" stroke="#448165" stroke-width="6" opacity=".55"/>
+  <path d="M28 132h200M128 32c40 30 40 170 0 200M128 32c-40 30-40 170 0 200" fill="none" stroke="#448165" stroke-width="3" opacity=".3"/>
+  <svg x="30" y="28" width="196" height="196" viewBox="52 84 396 396"><defs><clipPath id="fl"><rect width="250" height="500"/></clipPath>
+<clipPath id="fr"><rect x="250" width="250" height="500"/></clipPath></defs>
+
+<g fill="#87AD65"><polygon points="68.81,345.00 192.21,98.20 245.53,204.85 239.38,217.14 192.21,122.80 85.67,335.87"/><polygon points="245.53,204.85 228.76,238.39 222.61,226.09 239.38,192.55"/><polygon points="97.94,329.23 192.21,140.69 234.91,226.09 228.76,238.39 192.21,165.28 114.80,320.10"/><polygon points="97.94,329.23 143.93,304.32 152.51,287.17 106.52,312.07"/><polygon points="127.07,313.45 192.21,183.17 228.76,256.28 222.61,268.57 192.21,207.77 143.93,304.32"/></g>
+<g fill="#64AD8C" transform="translate(500 0) scale(-1 1)"><polygon points="68.81,345.00 192.21,98.20 245.53,204.85 239.38,217.14 192.21,122.80 85.67,335.87"/><polygon points="245.53,204.85 228.76,238.39 222.61,226.09 239.38,192.55"/><polygon points="97.94,329.23 192.21,140.69 234.91,226.09 228.76,238.39 192.21,165.28 114.80,320.10"/><polygon points="97.94,329.23 143.93,304.32 152.51,287.17 106.52,312.07"/><polygon points="127.07,313.45 192.21,183.17 228.76,256.28 222.61,268.57 192.21,207.77 143.93,304.32"/></g>
+<polygon points="250,213.8 293.09000000000003,300 250,386.18 206.91,300" fill="#87AD65" clip-path="url(#fl)"/>
+<polygon points="250,213.8 293.09000000000003,300 250,386.18 206.91,300" fill="#64AD8C" clip-path="url(#fr)"/>
+<polygon points="250,213.8 293.09000000000003,300 250,386.18 206.91,300" fill="none" fill-opacity="0" stroke="#B5E8C9" stroke-width="7" stroke-linejoin="round"/>
+<polygon points="250,262.08 271.55,300 250,337.92 228.45,300" fill="none" stroke="#448165" stroke-width="6" stroke-linejoin="round"/>
+<circle cx="250" cy="300" r="5" fill="#F0F5F1"/></svg>
 </svg>
